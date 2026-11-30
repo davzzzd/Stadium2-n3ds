@@ -1,0 +1,47 @@
+; All 3DS presentation conversion lives in this single uniform.  The decoder
+; emits canonical N64 clip coordinates and keeps guest transforms independent
+; of the PICA framebuffer orientation/aspect/depth convention.
+.fvec projection[4], eyeShift
+; Screen position to noise texture coordinates: xy scale, zw a per-frame
+; random offset (psr_gpu.c, the RDP combiner's NOISE input).
+.fvec noiseXform
+.constf eyeZero(0.0, 0.0, 0.0, 0.0)
+.out position position
+.out color color
+.out uv0 texcoord0
+.out uv1 texcoord1
+.out uv2 texcoord2
+.in pos v0
+.in tex0 v1
+.in tex1 v2
+.in rgba v3
+.proc main
+    dp4 r2.x, projection[0], pos
+    dp4 r2.y, projection[1], pos
+    dp4 r2.z, projection[2], pos
+    dp4 r2.w, projection[3], pos
+    ; Right-eye parallax, from the view depth w (psr_gpu.c flush_batch):
+    ; clip shift = K * max(w - C, -P * w), i.e. K * (1 - C/w) on screen --
+    ; nothing at the convergence depth C, up to K for the far distance, and
+    ; at most P * K out of the screen. eyeShift = (P, 0, C, K); K = 0 keeps
+    ; the left eye exact. The 2D layers use w = 1 and pick C for a fixed
+    ; depth.
+    mov r1, eyeShift
+    add r0.x, pos.w, -r1.z
+    mul r0.y, pos.w, r1.x
+    max r0.x, r0.x, -r0.y
+    mad r2.y, r0.x, r1.w, r2.y
+    mov position, r2
+    ; Texture unit 2 samples the noise at the vertex's screen position.
+    rcp r3.x, r2.w
+    mul r3.xy, r2.xy, r3.xx
+    mov r1, noiseXform
+    mul r3.xy, r1.xy, r3.xy
+    add r3.xy, r1.zw, r3.xy
+    mov r3.zw, eyeZero.zw
+    mov uv2, r3
+    mov color, rgba
+    mov uv0, tex0
+    mov uv1, tex1
+    end
+.end

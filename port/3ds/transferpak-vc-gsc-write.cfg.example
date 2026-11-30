@@ -1,0 +1,6 @@
+# Plata VC ingles: escritura de SRAM desde el Laboratorio, reloj conservado.
+writeback=1
+connected=1
+rom=gb/silver.gbc
+save=vc 0004000000172700 sav.dat
+pak2_connected=0

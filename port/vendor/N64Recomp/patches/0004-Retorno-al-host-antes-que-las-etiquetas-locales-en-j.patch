@@ -1,0 +1,46 @@
+From 247e38b976084893c87f491bcb3d2ee69bbb1d58 Mon Sep 17 00:00:00 2001
+From: stadium2-3ds <stadium2-3ds@users.noreply.github.com>
+Date: Wed, 14 Oct 2026 16:05:29 -0500
+Subject: [PATCH 4/6] Retorno al host antes que las etiquetas locales en jr $ra
+
+En una funcion recursiva la direccion de retorno del llamador tambien es una
+etiqueta de la propia funcion; saltar a ella reanudaba el marco del llamador
+dentro del marco host del llamado (func_8003A2C8 de Stadium 2).
+
+---
+ src/recompilation.cpp | 19 +++++++++++++++++++
+ 1 file changed, 19 insertions(+)
+
+diff --git a/src/recompilation.cpp b/src/recompilation.cpp
+index 6362e90..c371486 100644
+--- a/src/recompilation.cpp
++++ b/src/recompilation.cpp
+@@ -642,6 +642,25 @@ bool process_instruction(GeneratorType& generator, const N64Recomp::Context& con
+         fmt::print(output_file, "}}\n");
+         indent_line();
+         fmt::print(output_file, "}}\n");
++        // A return the host caller is waiting for wins over the local
++        // labels: in a recursive function (Stadium 2's func_8003A2C8 calls
++        // itself through a handler table) the caller's return address is
++        // also a label of this function, and jumping to it would resume
++        // the caller's frame inside the callee's host frame.
++        bool has_local_labels = false;
++        for (uint32_t label_vram : branch_labels) {
++            if (label_vram >= func.vram && label_vram < func_vram_end) {
++                has_local_labels = true;
++            }
++        }
++        if (has_local_labels) {
++            indent_line();
++            fmt::print(output_file, "if ({} == ctx->host_return_target) {{\n", jr_target_vram_var);
++            indent_line();
++            generator.emit_return(context, func_index);
++            indent_line();
++            fmt::print(output_file, "}}\n");
++        }
+         for (uint32_t label_vram : branch_labels) {
+             if (label_vram >= func.vram && label_vram < func_vram_end) {
+                 if (!emitted_local_dispatch) {
+-- 
+2.55.0
+

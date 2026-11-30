@@ -1,0 +1,45 @@
+From 2dd145f873d555123de9f14122877d506dfcd1c3 Mon Sep 17 00:00:00 2001
+From: stadium2-3ds <stadium2-3ds@users.noreply.github.com>
+Date: Wed, 14 Oct 2026 16:36:28 -0500
+Subject: [PATCH 5/6] Simbolos ABS de fragmentos como reubicaciones de su
+ ranura
+
+Los fragmentos de Stadium 2 llegan a su BSS por simbolos absolutos
+(D_81331974, pasado el final de .fragment14). El cargador del juego reubica
+cada direccion por la ranura de 1 MiB del fragmento, asi que se enlazan a la
+seccion reubicable de esa ranura en vez de emitirse como constantes.
+
+---
+ src/elf.cpp | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/src/elf.cpp b/src/elf.cpp
+index f8776dd..29378d0 100644
+--- a/src/elf.cpp
++++ b/src/elf.cpp
+@@ -142,6 +142,22 @@ bool parse_section_relocs(N64Recomp::Context& context, const ELFIO::elfio& elf_f
+             reloc_out.reference_symbol = false;
+             reloc_out.target_section = N64Recomp::SectionAbsolute;
+             rel_section_vram = 0;
++            // Stadium 2's fragments reach their bss through absolute symbols
++            // (D_81331974 past .fragment14's end; its _bss section is empty).
++            // The game's loader relocates every address by the 1 MiB fragment
++            // slot it falls in, so bind such a symbol to the relocatable
++            // section linked at that slot.
++            uint32_t abs_value = static_cast<uint32_t>(rel_symbol_value);
++            if (section_out.relocatable && abs_value >= 0x81000000u && abs_value < 0x90000000u) {
++                for (size_t candidate = 0; candidate < context.sections.size(); candidate++) {
++                    const N64Recomp::Section& s = context.sections[candidate];
++                    if (s.relocatable && s.size != 0 && s.ram_addr == (abs_value & 0xFFF00000u)) {
++                        reloc_out.target_section = static_cast<uint16_t>(candidate);
++                        rel_section_vram = s.ram_addr;
++                        break;
++                    }
++                }
++            }
+         }
+         else {
+             reloc_out.reference_symbol = false;
+-- 
+2.55.0
+

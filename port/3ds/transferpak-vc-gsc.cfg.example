@@ -1,0 +1,9 @@
+# Plata VC ingles: lectura desde la partida instalada; cambios solo en copia SD.
+writeback=0
+connected=1
+rom=gb/silver.gbc
+save=vc 0004000000172700 sav.dat
+pak2_connected=0
+
+# Oro VC ingles: rom=gb/gold.gbc, save=vc 0004000000172600 sav.dat
+# Cristal VC ingles: rom=gb/crystal.gbc, save=vc 0004000000172800 sav.dat

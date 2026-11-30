@@ -1,0 +1,10 @@
+# Recompilacion completa: seccion principal y los 88 fragmentos del ELF verificado.
+[input]
+entrypoint = 0x80000400
+rom_file_path = "../../Pokemon Stadium 2 (USA).z64"
+elf_path = "../../pokestadiumgs/build/pokestadiumgs-us.elf"
+output_func_path = "../generated"
+relocatable_sections_path = "full.relocatable.txt"
+bss_section_suffix = "_bss"
+single_file_output = false
+trace_mode = false

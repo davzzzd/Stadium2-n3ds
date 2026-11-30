@@ -1,0 +1,6 @@
+# Plata ingles desde SD, con partida completa y trailer RTC de 44/48 bytes.
+# Renombrar a transferpak.cfg para activar; respaldar antes la configuracion VC.
+connected=1
+rom=gb/silver.gbc
+save=sd gb/silver.sav
+pak2_connected=0

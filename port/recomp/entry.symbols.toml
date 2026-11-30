@@ -1,0 +1,10 @@
+# Generated from verified entry.s instruction boundaries.
+[[section]]
+name = ".entry"
+rom = 0x1000
+vram = 0x80000400
+size = 0x38
+[[section.functions]]
+name = "func_80000400"
+vram = 0x80000400
+size = 0x38

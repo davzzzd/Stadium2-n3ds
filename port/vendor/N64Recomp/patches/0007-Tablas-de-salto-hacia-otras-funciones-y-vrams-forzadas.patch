@@ -1,0 +1,45 @@
+diff --git a/src/analysis.cpp b/src/analysis.cpp
+index 3a69581..3b30a62 100644
+--- a/src/analysis.cpp
++++ b/src/analysis.cpp
+@@ -381,8 +381,14 @@ bool N64Recomp::analyze_function(const N64Recomp::Context& context, const N64Rec
+         }
+ 
+         if (cur_jtbl.entries.size() == 0) {
+-            fmt::print("Failed to determine size of jump table at 0x{:08X} for instruction at 0x{:08X}\n", cur_jtbl.vram, cur_jtbl.jr_vram);
+-            return false;
++            // A table whose first entry already lies outside the function is
++            // a dispatch into other functions (e.g. Stadium 2's GB Tower
++            // handler table at 0x81512280), not a switch: leave the jr as an
++            // indirect tail call (LOOKUP_FUNC) instead of failing the function.
++            fmt::print("Jump table at 0x{:08X} for instruction at 0x{:08X} targets other functions; treated as an indirect tail call\n", cur_jtbl.vram, cur_jtbl.jr_vram);
++            stats.jump_tables.erase(stats.jump_tables.begin() + i);
++            i--;
++            continue;
+         }
+ 
+         //fmt::print("Jtbl at 0x{:08X} (rom 0x{:08X}) with {} entries used by instr at 0x{:08X}\n", cur_jtbl.vram, cur_jtbl.rom, cur_jtbl.entries.size(), cur_jtbl.jr_vram);
+diff --git a/src/main.cpp b/src/main.cpp
+index 9e5a519..3a93df4 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -1688,7 +1688,8 @@ int main(int argc, char** argv) {
+         if (!N64Recomp::synthesize_decompressed_sections(
+                 context, config.rom_file_path,
+                 config.decompressed_sections,
+-                config.decompressed_section_patches)) {
++                config.decompressed_section_patches,
++                config.decompressed_force_function_vrams)) {
+             exit_failure("Failed to synthesize decompressed sections\n");
+         }
+ 
+@@ -1801,7 +1802,8 @@ int main(int argc, char** argv) {
+         if (!N64Recomp::synthesize_decompressed_sections(
+                 context, config.rom_file_path,
+                 config.decompressed_sections,
+-                config.decompressed_section_patches)) {
++                config.decompressed_section_patches,
++                config.decompressed_force_function_vrams)) {
+             exit_failure("Failed to synthesize decompressed sections\n");
+         }
+ 

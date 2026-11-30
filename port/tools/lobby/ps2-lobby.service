@@ -1,0 +1,18 @@
+# systemd: el servidor de salas siempre encendido (port/NETPLAY.md).
+#   sudo cp ps2_lobby /usr/local/bin/ && sudo cp ps2-lobby.service /etc/systemd/system/
+#   sudo systemctl enable --now ps2-lobby
+#   journalctl -u ps2-lobby -f        (el registro)
+[Unit]
+Description=Pokemon Stadium 2 port - servidor de salas
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/ps2_lobby 7800
+Restart=always
+RestartSec=2
+DynamicUser=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

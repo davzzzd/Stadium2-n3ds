@@ -1,0 +1,65 @@
+# ROMs y partidas: nunca se versionan
+*.z64
+*.n64
+*.v64
+*.gb
+*.gbc
+*.sav
+*.sav.*
+*.fla
+*.fla.*
+
+# Dependencias descargadas por port/tools/setup.py
+/vendor-src/
+/pokestadiumgs/
+/.tools/
+
+# Generado desde la ROM o el ELF
+/port/generated/
+/port/generated-*/
+/port/full/audio/
+/port/full/gbtower/
+/port/full/ps2full_symbols.h
+/port/full/native_bulbasaur_data.h
+/port/include/*.generated.h
+/port/game.json
+/port/recomp/*.bin
+
+# Assets no distribuibles (ver port/assets/README.md)
+/port/full/menu/ps2_menu_font.h
+/port/full/menu/ps2_tpak_images.h
+/port/full/menu/ps2_tpak_trainers.h
+/port/full/menu/ps2_stickers.h
+/port/full/menu/ps2_menu_sounds.h
+/port/full/menu/ps2_menu_window.h
+/port/full/menu/ps2_chat_icons.h
+/port/full/menu/ps2_top_logo.h
+/port/full/menu/ps2_cbutton_icon.h
+/port/assets/3ds/*.png
+/port/assets/3ds/*.wav
+/port/assets/3ds/*.bin
+/port/assets/3ds/src/
+/port/assets/native/
+/port/assets/stickers/
+/port/assets/tpak-menu/
+
+# Compilación y registros
+/port/build/
+/port/hardware/
+*.exe
+*.elf
+*.3dsx
+*.cia
+*.smdh
+*.map
+*.o
+*.d
+*.a
+*.log
+*.wav
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+/port/native/native_effect_flame_profile.h

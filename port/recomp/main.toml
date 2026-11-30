@@ -1,0 +1,7 @@
+[input]
+entrypoint = 0x80000400
+rom_file_path = "../../Pokemon Stadium 2 (USA).z64"
+symbols_file_path = "main.symbols.toml"
+output_func_path = "../generated-main"
+single_file_output = false
+trace_mode = false

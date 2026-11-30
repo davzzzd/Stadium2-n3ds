@@ -1,0 +1,272 @@
+From f8adc9560e56e07719316f20a357f326c876bdc5 Mon Sep 17 00:00:00 2001
+From: stadium2-3ds <stadium2-3ds@users.noreply.github.com>
+Date: Wed, 14 Oct 2026 12:18:21 -0500
+Subject: [PATCH 1/6] Estado local del fork usado por Stadium 1
+
+---
+ include/recomp.h             |   2 +
+ src/compression/pers_szp.cpp |  18 +++++-
+ src/config.cpp               |   2 +
+ src/config.h                 |   3 +
+ src/decompressed.cpp         | 113 ++++++++++++++++++++++++++++-------
+ 5 files changed, 114 insertions(+), 24 deletions(-)
+
+diff --git a/include/recomp.h b/include/recomp.h
+index 1f474f2..798b025 100644
+--- a/include/recomp.h
++++ b/include/recomp.h
+@@ -177,6 +177,7 @@ typedef uint64_t gpr;
+ // from inside the window rather than tearing down the host process. The
+ // constant must equal recomp::mem_size (1GB) declared in
+ // lib/N64ModernRuntime/librecomp/include/librecomp/addresses.hpp.
++#ifndef MEM_W
+ #define RECOMP_MEM_MASK 0x3FFFFFFFu
+ 
+ #define MEM_W(offset, reg) \
+@@ -196,6 +197,7 @@ typedef uint64_t gpr;
+ 
+ #define MEM_BU(offset, reg) \
+     (*(uint8_t*)(rdram + (((((reg) + (offset)) ^ 3) - 0xFFFFFFFF80000000) & RECOMP_MEM_MASK)))
++#endif
+ 
+ #define SD(val, offset, reg) { \
+     *(uint32_t*)(rdram + ((((reg) + (offset) + 4) - 0xFFFFFFFF80000000) & RECOMP_MEM_MASK)) = (uint32_t)((gpr)(val) >> 0); \
+diff --git a/src/compression/pers_szp.cpp b/src/compression/pers_szp.cpp
+index dea9b4a..4159f69 100644
+--- a/src/compression/pers_szp.cpp
++++ b/src/compression/pers_szp.cpp
+@@ -19,10 +19,17 @@ bool pers_szp_decompress(const uint8_t* data, size_t data_size,
+         return false;
+     }
+ 
++    // +0x08 payload offset, +0x0C Yay0 output size, +0x10 total buffer size
++    // (zero-filled past the Yay0 output), +0x14 patch count, +0x18 patch
++    // table of {u32 value, u32 dest_offset} applied after decompression --
++    // what the game's own unwrap (func_80003890) does. Wrappers with patches
++    // put the Yay0 stream after the table (the 3D Kanto map's at ROM
++    // 0x5C7AD0: payload 0x28, two patches).
+     const uint32_t payload_off    = read_be_u32(data + 0x08);
+     const uint32_t decomp_size_a  = read_be_u32(data + 0x0C);
+     const uint32_t decomp_size_b  = read_be_u32(data + 0x10);
+-    if (payload_off != 0x18 || decomp_size_a != decomp_size_b) {
++    const uint32_t patch_count    = read_be_u32(data + 0x14);
++    if (payload_off < 0x18 || payload_off != 0x18 + patch_count * 8 || decomp_size_b < decomp_size_a) {
+         return false;
+     }
+     if (payload_off >= data_size) {
+@@ -36,6 +43,15 @@ bool pers_szp_decompress(const uint8_t* data, size_t data_size,
+     if (out.size() != decomp_size_a) {
+         return false;
+     }
++    out.resize(decomp_size_b, 0);
++    for (uint32_t i = 0; i < patch_count; i++) {
++        const uint8_t* entry = data + 0x18 + i * 8;
++        const uint32_t dest = read_be_u32(entry + 4);
++        if (dest + 4 > out.size()) {
++            return false;
++        }
++        std::memcpy(out.data() + dest, entry, 4);
++    }
+     return true;
+ }
+ 
+diff --git a/src/config.cpp b/src/config.cpp
+index a0ba716..92ec1f4 100644
+--- a/src/config.cpp
++++ b/src/config.cpp
+@@ -538,6 +538,7 @@ std::vector<N64Recomp::DecompressedSection> get_decompressed_sections(const toml
+             std::optional<uint32_t> rom_wrapper = el["rom_wrapper"].template value<uint32_t>();
+             std::optional<std::string> wrapper_format = el["wrapper_format"].template value<std::string>();
+             std::optional<bool> relocatable = el["relocatable"].template value<bool>();
++            std::optional<bool> discover_functions = el["discover_functions"].template value<bool>();
+ 
+             if (!name.has_value() || !vram.has_value() ||
+                 !rom_wrapper.has_value() || !wrapper_format.has_value()) {
+@@ -552,6 +553,7 @@ std::vector<N64Recomp::DecompressedSection> get_decompressed_sections(const toml
+             ds.rom_wrapper    = rom_wrapper.value();
+             ds.wrapper_format = wrapper_format.value();
+             ds.relocatable    = relocatable.value_or(true);
++            ds.discover_functions = discover_functions.value_or(false);
+             ret.emplace_back(std::move(ds));
+         } else {
+             throw toml::parse_error(
+diff --git a/src/config.h b/src/config.h
+index c11274b..22e962e 100644
+--- a/src/config.h
++++ b/src/config.h
+@@ -55,6 +55,9 @@ namespace N64Recomp {
+         uint32_t rom_wrapper = 0;
+         std::string wrapper_format;
+         bool relocatable = true;
++        // Bound every function the body's relocations reach, the way the
++        // pattern path does, instead of only the one at +0x20.
++        bool discover_functions = false;
+     };
+ 
+     // [[input.decompressed_section_pattern]] — describes a SLOT that
+diff --git a/src/decompressed.cpp b/src/decompressed.cpp
+index 05ab587..72d6087 100644
+--- a/src/decompressed.cpp
++++ b/src/decompressed.cpp
+@@ -5,6 +5,7 @@
+ #include <cstring>
+ #include <fstream>
+ #include <unordered_map>
++#include <unordered_set>
+ #include <vector>
+ 
+ #include "compression/pers_szp.h"
+@@ -514,6 +515,20 @@ void resolve_cross_section_targets(Context& context,
+ 
+ } // namespace
+ 
++namespace {
++size_t add_decompressed_section(Context& context,
++                                const std::vector<uint8_t>& blob,
++                                uint32_t rom_wrapper,
++                                uint32_t vram,
++                                const std::string& section_name,
++                                bool relocatable,
++                                uint64_t content_hash,
++                                uint32_t override_link_ram_addr,
++                                uint32_t original_pattern_id,
++                                const std::set<uint32_t>* extra_entry_offsets,
++                                const std::vector<uint32_t>* forced_function_vrams);
++} // namespace
++
+ bool synthesize_decompressed_sections(
+     Context& context,
+     const std::filesystem::path& rom_path,
+@@ -596,6 +611,29 @@ bool synthesize_decompressed_sections(
+         // never collides with real ROM offsets (ROM is at most 64MB).
+         const uint32_t synthetic_rom = 0xFE000000u | cfg.rom_wrapper;
+ 
++        if (cfg.discover_functions) {
++            // The pattern path's full discovery: every function the
++            // relocations and the body's own control flow reach.
++            const size_t window = std::min<size_t>(0x100, blob.size());
++            const size_t si = add_decompressed_section(
++                context, blob, cfg.rom_wrapper, cfg.vram, cfg.name,
++                cfg.relocatable, fnv1a_64(blob.data(), window),
++                0, 0xFFFFFFFFu, nullptr, &forced_function_vrams);
++            if (si == size_t(-1)) {
++                std::fprintf(stderr,
++                    "decompressed: section %s failed function discovery\n",
++                    cfg.name.c_str());
++                return false;
++            }
++            std::fprintf(stderr,
++                "decompressed: synthesized section %s @ vram 0x%08X with "
++                "%zu discovered functions (wrapper rom 0x%X format=%s)\n",
++                cfg.name.c_str(), cfg.vram,
++                context.section_functions[si].size(),
++                cfg.rom_wrapper, cfg.wrapper_format.c_str());
++            continue;
++        }
++
+         // Section size = relocOffset (body + bss before relocs).
+         const uint32_t reloc_offset = read_be_u32(blob.data() + 0x14);
+ 
+@@ -2407,6 +2445,15 @@ bool synthesize_decompressed_patterns(
+         // hashes match. (Smaller fragments hash their full body.)
+         constexpr size_t HASH_WINDOW = 0x100;
+         std::unordered_map<uint64_t, size_t> seen_hashes;
++        // Whole-body identities. Two wrappers can share the first 0x100
++        // bytes and still differ further in: Stadium's ROM 0x1587D90
++        // (Pikachu minigame) begins exactly like 0x15851B0 and was dropped
++        // as a duplicate, leaving its code unrecompiled. Such variants are
++        // appended after every other section of the pattern, so the
++        // indices and synthetic link addresses of the existing sections do
++        // not move.
++        std::unordered_set<uint64_t> seen_bodies;
++        std::vector<PatternHit*> prefix_twins;
+         size_t added = 0;
+         size_t deduped = 0;
+         // Path 2: every unique pattern variant gets its own synthetic
+@@ -2431,28 +2478,9 @@ bool synthesize_decompressed_patterns(
+         // future game, both sides need to bump the pool size.
+         const uint32_t kSyntheticPoolBase = 0xC0000000u;
+         const uint32_t kSyntheticPoolStride = 0x00100000u;
+-        for (PatternHit& hit : hits) {
+-            const size_t window = std::min(HASH_WINDOW, hit.body.size());
+-            const uint64_t content_hash =
+-                fnv1a_64(hit.body.data(), window);
++        auto add_hit = [&](PatternHit& hit, uint64_t content_hash,
++                           uint32_t orig_id) -> bool {
+             const uint32_t variant_id_vram = hit.vram;
+-            uint32_t orig_id = 0;
+-            if (!fragment_id_from_vram(variant_id_vram, orig_id)) {
+-                std::fprintf(stderr,
+-                    "decompressed: pattern %s skipping ROM 0x%X with "
+-                    "non-runtime fragment vram 0x%08X\n",
+-                    base_name.c_str(), hit.wrap_off, variant_id_vram);
+-                continue;
+-            }
+-            const uint64_t dedupe_key =
+-                content_hash ^ (uint64_t(orig_id) << 32);
+-            auto it = seen_hashes.find(dedupe_key);
+-            if (it != seen_hashes.end()) {
+-                deduped++;
+-                continue;
+-            }
+-            seen_hashes.emplace(dedupe_key, hit.wrap_off);
+-
+             // Original game-side fragment id derived from this hit's
+             // bytes-encoded bucket. Wrapped patterns usually share one
+             // id; raw-fragment scans can discover many buckets from one
+@@ -2488,11 +2516,50 @@ bool synthesize_decompressed_patterns(
+                 return false;
+             }
+             added++;
++            return true;
++        };
++        for (PatternHit& hit : hits) {
++            const size_t window = std::min(HASH_WINDOW, hit.body.size());
++            const uint64_t content_hash =
++                fnv1a_64(hit.body.data(), window);
++            uint32_t orig_id = 0;
++            if (!fragment_id_from_vram(hit.vram, orig_id)) {
++                std::fprintf(stderr,
++                    "decompressed: pattern %s skipping ROM 0x%X with "
++                    "non-runtime fragment vram 0x%08X\n",
++                    base_name.c_str(), hit.wrap_off, hit.vram);
++                continue;
++            }
++            const uint64_t body_key =
++                fnv1a_64(hit.body.data(), hit.body.size()) ^
++                (uint64_t(hit.body.size()) << 20) ^ (uint64_t(orig_id) << 40);
++            if (!seen_bodies.insert(body_key).second) {
++                deduped++;
++                continue;
++            }
++            const uint64_t dedupe_key =
++                content_hash ^ (uint64_t(orig_id) << 32);
++            if (seen_hashes.find(dedupe_key) != seen_hashes.end()) {
++                prefix_twins.push_back(&hit);
++                continue;
++            }
++            seen_hashes.emplace(dedupe_key, hit.wrap_off);
++            if (!add_hit(hit, content_hash, orig_id)) return false;
++        }
++        for (PatternHit* hit : prefix_twins) {
++            const size_t window = std::min(HASH_WINDOW, hit->body.size());
++            uint32_t orig_id = 0;
++            fragment_id_from_vram(hit->vram, orig_id);
++            std::fprintf(stderr,
++                "decompressed pattern %s: ROM 0x%X shares its first 0x%zX "
++                "bytes with another member but differs after; appended\n",
++                base_name.c_str(), hit->wrap_off, window);
++            if (!add_hit(*hit, fnv1a_64(hit->body.data(), window), orig_id)) return false;
+         }
+         std::fprintf(stderr,
+             "decompressed pattern %s: %zu sections added "
+-            "(%zu deduped as content-identical)\n",
+-            base_name.c_str(), added, deduped);
++            "(%zu deduped as content-identical, %zu prefix twins appended)\n",
++            base_name.c_str(), added, deduped, prefix_twins.size());
+     }
+ 
+     // Cross-section R_MIPS_32 retargeting once everything is in.
+-- 
+2.55.0
+

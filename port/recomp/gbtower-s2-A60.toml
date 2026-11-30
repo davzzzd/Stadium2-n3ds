@@ -1,0 +1,7 @@
+# Generado por tools/build_gbtower_ucode.py: microcódigo del GB Tower de Stadium 2 (+0x2D930).
+text_offset = 0
+text_size = 0xA60
+text_address = 0x04001000
+rom_file_path = "gbtower-s2-A60.bin"
+output_file_path = "../full/gbtower/gbTowerMainA60.cpp"
+output_function_name = "gbTowerMainA60"

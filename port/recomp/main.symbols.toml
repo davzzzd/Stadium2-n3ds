@@ -1,0 +1,181 @@
+# Per-function sections prevent synthesis of unselected gap functions.
+[[section]]
+name = ".func_80000400"
+rom = 0x1000
+vram = 0x80000400
+size = 0x38
+[[section.functions]]
+name = "func_80000400"
+vram = 0x80000400
+size = 0x38
+[[section]]
+name = ".Main"
+rom = 0x2130
+vram = 0x80001530
+size = 0x74
+[[section.functions]]
+name = "Main"
+vram = 0x80001530
+size = 0x74
+[[section]]
+name = ".func_80002680"
+rom = 0x3280
+vram = 0x80002680
+size = 0xC0
+[[section.functions]]
+name = "func_80002680"
+vram = 0x80002680
+size = 0xC0
+[[section]]
+name = ".func_80002740"
+rom = 0x3340
+vram = 0x80002740
+size = 0xB0
+[[section.functions]]
+name = "func_80002740"
+vram = 0x80002740
+size = 0xB0
+[[section]]
+name = ".func_80002984"
+rom = 0x3584
+vram = 0x80002984
+size = 0x5C
+[[section.functions]]
+name = "func_80002984"
+vram = 0x80002984
+size = 0x5C
+[[section]]
+name = ".func_80002E00"
+rom = 0x3A00
+vram = 0x80002E00
+size = 0x48
+[[section.functions]]
+name = "func_80002E00"
+vram = 0x80002E00
+size = 0x48
+[[section]]
+name = ".func_80002E48"
+rom = 0x3A48
+vram = 0x80002E48
+size = 0x70
+[[section.functions]]
+name = "func_80002E48"
+vram = 0x80002E48
+size = 0x70
+[[section]]
+name = ".Util_InitMainPools"
+rom = 0x3F38
+vram = 0x80003338
+size = 0x64
+[[section.functions]]
+name = "Util_InitMainPools"
+vram = 0x80003338
+size = 0x64
+[[section]]
+name = ".func_80003CD0"
+rom = 0x48D0
+vram = 0x80003CD0
+size = 0x30
+[[section.functions]]
+name = "func_80003CD0"
+vram = 0x80003CD0
+size = 0x30
+[[section]]
+name = ".set_watch_lohi"
+rom = 0xC2A0
+vram = 0x8000B6A0
+size = 0x10
+[[section.functions]]
+name = "set_watch_lohi"
+vram = 0x8000B6A0
+size = 0x10
+[[section]]
+name = ".osSendMesg"
+rom = 0x1038
+vram = 0x80073AD0
+size = 0x8
+[[section.functions]]
+name = "osSendMesg"
+vram = 0x80073AD0
+size = 0x0
+[[section]]
+name = ".osRecvMesg"
+rom = 0x1038
+vram = 0x80073CE0
+size = 0x8
+[[section.functions]]
+name = "osRecvMesg"
+vram = 0x80073CE0
+size = 0x0
+[[section]]
+name = ".__osInitialize_common"
+rom = 0x1038
+vram = 0x800761FC
+size = 0x8
+[[section.functions]]
+name = "__osInitialize_common"
+vram = 0x800761FC
+size = 0x0
+[[section]]
+name = ".ps2_guest_osCreateThread"
+rom = 0x77D80
+vram = 0x80077180
+size = 0x188
+[[section.functions]]
+name = "ps2_guest_osCreateThread"
+vram = 0x80077180
+size = 0x188
+[[section]]
+name = ".osGetMemSize"
+rom = 0x1038
+vram = 0x8007A160
+size = 0x8
+[[section.functions]]
+name = "osGetMemSize"
+vram = 0x8007A160
+size = 0x0
+[[section]]
+name = ".osCreateMesgQueue"
+rom = 0x1038
+vram = 0x8007C100
+size = 0x8
+[[section.functions]]
+name = "osCreateMesgQueue"
+vram = 0x8007C100
+size = 0x0
+[[section]]
+name = ".__osDisableInt"
+rom = 0x1038
+vram = 0x8007E4E0
+size = 0x8
+[[section.functions]]
+name = "__osDisableInt"
+vram = 0x8007E4E0
+size = 0x0
+[[section]]
+name = ".__osRestoreInt"
+rom = 0x1038
+vram = 0x8007E550
+size = 0x8
+[[section.functions]]
+name = "__osRestoreInt"
+vram = 0x8007E550
+size = 0x0
+[[section]]
+name = ".osCartRomInit"
+rom = 0x1038
+vram = 0x8007F270
+size = 0x8
+[[section.functions]]
+name = "osCartRomInit"
+vram = 0x8007F270
+size = 0x0
+[[section]]
+name = ".osStartThread"
+rom = 0x1038
+vram = 0x800847F0
+size = 0x8
+[[section.functions]]
+name = "osStartThread"
+vram = 0x800847F0
+size = 0x0

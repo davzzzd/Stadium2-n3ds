@@ -1,0 +1,1702 @@
+# Per-function sections prevent synthesis of unselected gap functions.
+[[section]]
+name = ".func_80000400"
+rom = 0x1000
+vram = 0x80000400
+size = 0x38
+[[section.functions]]
+name = "func_80000400"
+vram = 0x80000400
+size = 0x38
+[[section]]
+name = ".Idle_ThreadEntry"
+rom = 0x2060
+vram = 0x80001460
+size = 0xD0
+[[section.functions]]
+name = "Idle_ThreadEntry"
+vram = 0x80001460
+size = 0xD0
+[[section]]
+name = ".Main"
+rom = 0x2130
+vram = 0x80001530
+size = 0x74
+[[section.functions]]
+name = "Main"
+vram = 0x80001530
+size = 0x74
+[[section]]
+name = ".Vi_SelectMode"
+rom = 0x22B4
+vram = 0x800016B4
+size = 0xC8
+[[section.functions]]
+name = "Vi_SelectMode"
+vram = 0x800016B4
+size = 0xC8
+[[section]]
+name = ".func_80001CB0"
+rom = 0x28B0
+vram = 0x80001CB0
+size = 0x24
+[[section.functions]]
+name = "func_80001CB0"
+vram = 0x80001CB0
+size = 0x24
+[[section]]
+name = ".func_80001CDC"
+rom = 0x28DC
+vram = 0x80001CDC
+size = 0x20
+[[section.functions]]
+name = "func_80001CDC"
+vram = 0x80001CDC
+size = 0x20
+[[section]]
+name = ".Thread5_CreateThread"
+rom = 0x28FC
+vram = 0x80001CFC
+size = 0x11C
+[[section.functions]]
+name = "Thread5_CreateThread"
+vram = 0x80001CFC
+size = 0x11C
+[[section]]
+name = ".func_80001E18"
+rom = 0x2A18
+vram = 0x80001E18
+size = 0x58
+[[section.functions]]
+name = "func_80001E18"
+vram = 0x80001E18
+size = 0x58
+[[section]]
+name = ".func_80001EB8"
+rom = 0x2AB8
+vram = 0x80001EB8
+size = 0x14
+[[section.functions]]
+name = "func_80001EB8"
+vram = 0x80001EB8
+size = 0x14
+[[section]]
+name = ".func_80002210"
+rom = 0x2E10
+vram = 0x80002210
+size = 0x260
+[[section.functions]]
+name = "func_80002210"
+vram = 0x80002210
+size = 0x260
+[[section]]
+name = ".func_80002470"
+rom = 0x3070
+vram = 0x80002470
+size = 0x1C
+[[section.functions]]
+name = "func_80002470"
+vram = 0x80002470
+size = 0x1C
+[[section]]
+name = ".func_800024A0"
+rom = 0x30A0
+vram = 0x800024A0
+size = 0x64
+[[section.functions]]
+name = "func_800024A0"
+vram = 0x800024A0
+size = 0x64
+[[section]]
+name = ".func_80002680"
+rom = 0x3280
+vram = 0x80002680
+size = 0xC0
+[[section.functions]]
+name = "func_80002680"
+vram = 0x80002680
+size = 0xC0
+[[section]]
+name = ".func_80002740"
+rom = 0x3340
+vram = 0x80002740
+size = 0xB0
+[[section.functions]]
+name = "func_80002740"
+vram = 0x80002740
+size = 0xB0
+[[section]]
+name = ".func_800027F0"
+rom = 0x33F0
+vram = 0x800027F0
+size = 0x11C
+[[section.functions]]
+name = "func_800027F0"
+vram = 0x800027F0
+size = 0x11C
+[[section]]
+name = ".func_8000290C"
+rom = 0x350C
+vram = 0x8000290C
+size = 0x78
+[[section.functions]]
+name = "func_8000290C"
+vram = 0x8000290C
+size = 0x78
+[[section]]
+name = ".func_80002984"
+rom = 0x3584
+vram = 0x80002984
+size = 0x5C
+[[section.functions]]
+name = "func_80002984"
+vram = 0x80002984
+size = 0x5C
+[[section]]
+name = ".func_800029E0"
+rom = 0x35E0
+vram = 0x800029E0
+size = 0x60
+[[section.functions]]
+name = "func_800029E0"
+vram = 0x800029E0
+size = 0x60
+[[section]]
+name = ".func_80002A40"
+rom = 0x3640
+vram = 0x80002A40
+size = 0xE4
+[[section.functions]]
+name = "func_80002A40"
+vram = 0x80002A40
+size = 0xE4
+[[section]]
+name = ".func_80002B24"
+rom = 0x3724
+vram = 0x80002B24
+size = 0x20
+[[section.functions]]
+name = "func_80002B24"
+vram = 0x80002B24
+size = 0x20
+[[section]]
+name = ".main_pool_push_state"
+rom = 0x3744
+vram = 0x80002B44
+size = 0xB4
+[[section.functions]]
+name = "main_pool_push_state"
+vram = 0x80002B44
+size = 0xB4
+[[section]]
+name = ".main_pool_pop_state"
+rom = 0x37F8
+vram = 0x80002BF8
+size = 0x128
+[[section.functions]]
+name = "main_pool_pop_state"
+vram = 0x80002BF8
+size = 0x128
+[[section]]
+name = ".func_80002DD4"
+rom = 0x39D4
+vram = 0x80002DD4
+size = 0x10
+[[section.functions]]
+name = "func_80002DD4"
+vram = 0x80002DD4
+size = 0x10
+[[section]]
+name = ".func_80002DE4"
+rom = 0x39E4
+vram = 0x80002DE4
+size = 0xC
+[[section.functions]]
+name = "func_80002DE4"
+vram = 0x80002DE4
+size = 0xC
+[[section]]
+name = ".func_80002E00"
+rom = 0x3A00
+vram = 0x80002E00
+size = 0x48
+[[section.functions]]
+name = "func_80002E00"
+vram = 0x80002E00
+size = 0x48
+[[section]]
+name = ".func_80002E48"
+rom = 0x3A48
+vram = 0x80002E48
+size = 0x70
+[[section.functions]]
+name = "func_80002E48"
+vram = 0x80002E48
+size = 0x70
+[[section]]
+name = ".func_80002EB8"
+rom = 0x3AB8
+vram = 0x80002EB8
+size = 0xD8
+[[section.functions]]
+name = "func_80002EB8"
+vram = 0x80002EB8
+size = 0xD8
+[[section]]
+name = ".func_80002F90"
+rom = 0x3B90
+vram = 0x80002F90
+size = 0x140
+[[section.functions]]
+name = "func_80002F90"
+vram = 0x80002F90
+size = 0x140
+[[section]]
+name = ".func_8000318C"
+rom = 0x3D8C
+vram = 0x8000318C
+size = 0x70
+[[section.functions]]
+name = "func_8000318C"
+vram = 0x8000318C
+size = 0x70
+[[section]]
+name = ".func_800031FC"
+rom = 0x3DFC
+vram = 0x800031FC
+size = 0x28
+[[section.functions]]
+name = "func_800031FC"
+vram = 0x800031FC
+size = 0x28
+[[section]]
+name = ".Util_InitMainPools"
+rom = 0x3F38
+vram = 0x80003338
+size = 0x64
+[[section.functions]]
+name = "Util_InitMainPools"
+vram = 0x80003338
+size = 0x64
+[[section]]
+name = ".func_8000339C"
+rom = 0x3F9C
+vram = 0x8000339C
+size = 0xC
+[[section.functions]]
+name = "func_8000339C"
+vram = 0x8000339C
+size = 0xC
+[[section]]
+name = ".func_800033B4"
+rom = 0x3FB4
+vram = 0x800033B4
+size = 0x28
+[[section.functions]]
+name = "func_800033B4"
+vram = 0x800033B4
+size = 0x28
+[[section]]
+name = ".func_800033DC"
+rom = 0x3FDC
+vram = 0x800033DC
+size = 0x28
+[[section.functions]]
+name = "func_800033DC"
+vram = 0x800033DC
+size = 0x28
+[[section]]
+name = ".func_80003CD0"
+rom = 0x48D0
+vram = 0x80003CD0
+size = 0x30
+[[section.functions]]
+name = "func_80003CD0"
+vram = 0x80003CD0
+size = 0x30
+[[section]]
+name = ".func_80003D00"
+rom = 0x1038
+vram = 0x80003D00
+size = 0x8
+[[section.functions]]
+name = "func_80003D00"
+vram = 0x80003D00
+size = 0x0
+[[section]]
+name = ".ps2_guest_rom_copy"
+rom = 0x4B74
+vram = 0x80003F74
+size = 0xB0
+[[section.functions]]
+name = "ps2_guest_rom_copy"
+vram = 0x80003F74
+size = 0xB0
+[[section]]
+name = ".func_800040D0"
+rom = 0x1038
+vram = 0x800040D0
+size = 0x8
+[[section.functions]]
+name = "func_800040D0"
+vram = 0x800040D0
+size = 0x0
+[[section]]
+name = ".func_800041E4"
+rom = 0x4DE4
+vram = 0x800041E4
+size = 0x70
+[[section.functions]]
+name = "func_800041E4"
+vram = 0x800041E4
+size = 0x70
+[[section]]
+name = ".func_80004254"
+rom = 0x4E54
+vram = 0x80004254
+size = 0x6C
+[[section.functions]]
+name = "func_80004254"
+vram = 0x80004254
+size = 0x6C
+[[section]]
+name = ".func_800042C0"
+rom = 0x4EC0
+vram = 0x800042C0
+size = 0x198
+[[section.functions]]
+name = "func_800042C0"
+vram = 0x800042C0
+size = 0x198
+[[section]]
+name = ".func_80004458"
+rom = 0x5058
+vram = 0x80004458
+size = 0x188
+[[section.functions]]
+name = "func_80004458"
+vram = 0x80004458
+size = 0x188
+[[section]]
+name = ".func_80004638"
+rom = 0x1038
+vram = 0x80004638
+size = 0x8
+[[section.functions]]
+name = "func_80004638"
+vram = 0x80004638
+size = 0x0
+[[section]]
+name = ".ps2_guest_fragment_link"
+rom = 0x5318
+vram = 0x80004718
+size = 0x98
+[[section.functions]]
+name = "ps2_guest_fragment_link"
+vram = 0x80004718
+size = 0x98
+[[section]]
+name = ".func_800047B0"
+rom = 0x53B0
+vram = 0x800047B0
+size = 0x48
+[[section.functions]]
+name = "func_800047B0"
+vram = 0x800047B0
+size = 0x48
+[[section]]
+name = ".func_800047F8"
+rom = 0x53F8
+vram = 0x800047F8
+size = 0x54
+[[section.functions]]
+name = "func_800047F8"
+vram = 0x800047F8
+size = 0x54
+[[section]]
+name = ".func_8000484C"
+rom = 0x544C
+vram = 0x8000484C
+size = 0x16C
+[[section.functions]]
+name = "func_8000484C"
+vram = 0x8000484C
+size = 0x16C
+[[section]]
+name = ".func_800049B8"
+rom = 0x55B8
+vram = 0x800049B8
+size = 0x20
+[[section.functions]]
+name = "func_800049B8"
+vram = 0x800049B8
+size = 0x20
+[[section]]
+name = ".func_800049D8"
+rom = 0x55D8
+vram = 0x800049D8
+size = 0x68
+[[section.functions]]
+name = "func_800049D8"
+vram = 0x800049D8
+size = 0x68
+[[section]]
+name = ".func_80004A40"
+rom = 0x5640
+vram = 0x80004A40
+size = 0x10C
+[[section.functions]]
+name = "func_80004A40"
+vram = 0x80004A40
+size = 0x10C
+[[section]]
+name = ".func_80004B4C"
+rom = 0x574C
+vram = 0x80004B4C
+size = 0x2C
+[[section.functions]]
+name = "func_80004B4C"
+vram = 0x80004B4C
+size = 0x2C
+[[section]]
+name = ".func_80004D4C"
+rom = 0x1038
+vram = 0x80004D4C
+size = 0x8
+[[section.functions]]
+name = "func_80004D4C"
+vram = 0x80004D4C
+size = 0x0
+[[section]]
+name = ".func_80004EA8"
+rom = 0x1038
+vram = 0x80004EA8
+size = 0x8
+[[section.functions]]
+name = "func_80004EA8"
+vram = 0x80004EA8
+size = 0x0
+[[section]]
+name = ".func_80004F00"
+rom = 0x5B00
+vram = 0x80004F00
+size = 0x34
+[[section.functions]]
+name = "func_80004F00"
+vram = 0x80004F00
+size = 0x34
+[[section]]
+name = ".func_80004FA4"
+rom = 0x5BA4
+vram = 0x80004FA4
+size = 0x50
+[[section.functions]]
+name = "func_80004FA4"
+vram = 0x80004FA4
+size = 0x50
+[[section]]
+name = ".func_80004FF4"
+rom = 0x5BF4
+vram = 0x80004FF4
+size = 0x8
+[[section.functions]]
+name = "func_80004FF4"
+vram = 0x80004FF4
+size = 0x8
+[[section]]
+name = ".func_80004FFC"
+rom = 0x5BFC
+vram = 0x80004FFC
+size = 0xA4
+[[section.functions]]
+name = "func_80004FFC"
+vram = 0x80004FFC
+size = 0xA4
+[[section]]
+name = ".func_800050A0"
+rom = 0x1038
+vram = 0x800050A0
+size = 0x8
+[[section.functions]]
+name = "func_800050A0"
+vram = 0x800050A0
+size = 0x0
+[[section]]
+name = ".func_800050D4"
+rom = 0x5CD4
+vram = 0x800050D4
+size = 0x3C
+[[section.functions]]
+name = "func_800050D4"
+vram = 0x800050D4
+size = 0x3C
+[[section]]
+name = ".func_80005110"
+rom = 0x1038
+vram = 0x80005110
+size = 0x8
+[[section.functions]]
+name = "func_80005110"
+vram = 0x80005110
+size = 0x0
+[[section]]
+name = ".func_80005148"
+rom = 0x5D48
+vram = 0x80005148
+size = 0x68
+[[section.functions]]
+name = "func_80005148"
+vram = 0x80005148
+size = 0x68
+[[section]]
+name = ".func_800051B0"
+rom = 0x5DB0
+vram = 0x800051B0
+size = 0x114
+[[section.functions]]
+name = "func_800051B0"
+vram = 0x800051B0
+size = 0x114
+[[section]]
+name = ".func_800052C4"
+rom = 0x5EC4
+vram = 0x800052C4
+size = 0xC4
+[[section.functions]]
+name = "func_800052C4"
+vram = 0x800052C4
+size = 0xC4
+[[section]]
+name = ".func_80005388"
+rom = 0x5F88
+vram = 0x80005388
+size = 0x4C
+[[section.functions]]
+name = "func_80005388"
+vram = 0x80005388
+size = 0x4C
+[[section]]
+name = ".func_800053D4"
+rom = 0x5FD4
+vram = 0x800053D4
+size = 0x120
+[[section.functions]]
+name = "func_800053D4"
+vram = 0x800053D4
+size = 0x120
+[[section]]
+name = ".Thread3_CreateThread"
+rom = 0x60F4
+vram = 0x800054F4
+size = 0x74
+[[section.functions]]
+name = "Thread3_CreateThread"
+vram = 0x800054F4
+size = 0x74
+[[section]]
+name = ".SoftReset_CreateThread"
+rom = 0x6600
+vram = 0x80005A00
+size = 0x70
+[[section.functions]]
+name = "SoftReset_CreateThread"
+vram = 0x80005A00
+size = 0x70
+[[section]]
+name = ".func_80005A70"
+rom = 0x6670
+vram = 0x80005A70
+size = 0x118
+[[section.functions]]
+name = "func_80005A70"
+vram = 0x80005A70
+size = 0x118
+[[section]]
+name = ".func_80006408"
+rom = 0x7008
+vram = 0x80006408
+size = 0x44
+[[section.functions]]
+name = "func_80006408"
+vram = 0x80006408
+size = 0x44
+[[section]]
+name = ".func_8000644C"
+rom = 0x704C
+vram = 0x8000644C
+size = 0xF4
+[[section.functions]]
+name = "func_8000644C"
+vram = 0x8000644C
+size = 0xF4
+[[section]]
+name = ".func_800065DC"
+rom = 0x1038
+vram = 0x800065DC
+size = 0x8
+[[section.functions]]
+name = "func_800065DC"
+vram = 0x800065DC
+size = 0x0
+[[section]]
+name = ".func_80006664"
+rom = 0x1038
+vram = 0x80006664
+size = 0x8
+[[section.functions]]
+name = "func_80006664"
+vram = 0x80006664
+size = 0x0
+[[section]]
+name = ".func_800066EC"
+rom = 0x72EC
+vram = 0x800066EC
+size = 0x8C
+[[section.functions]]
+name = "func_800066EC"
+vram = 0x800066EC
+size = 0x8C
+[[section]]
+name = ".func_80006778"
+rom = 0x1038
+vram = 0x80006778
+size = 0x8
+[[section.functions]]
+name = "func_80006778"
+vram = 0x80006778
+size = 0x0
+[[section]]
+name = ".func_80006800"
+rom = 0x1038
+vram = 0x80006800
+size = 0x8
+[[section.functions]]
+name = "func_80006800"
+vram = 0x80006800
+size = 0x0
+[[section]]
+name = ".func_80006870"
+rom = 0x1038
+vram = 0x80006870
+size = 0x8
+[[section.functions]]
+name = "func_80006870"
+vram = 0x80006870
+size = 0x0
+[[section]]
+name = ".func_800068C4"
+rom = 0x74C4
+vram = 0x800068C4
+size = 0x114
+[[section.functions]]
+name = "func_800068C4"
+vram = 0x800068C4
+size = 0x114
+[[section]]
+name = ".rsp_init"
+rom = 0x75D8
+vram = 0x800069D8
+size = 0xA0
+[[section.functions]]
+name = "rsp_init"
+vram = 0x800069D8
+size = 0xA0
+[[section]]
+name = ".func_80006A78"
+rom = 0x7678
+vram = 0x80006A78
+size = 0x54
+[[section.functions]]
+name = "func_80006A78"
+vram = 0x80006A78
+size = 0x54
+[[section]]
+name = ".func_80006ACC"
+rom = 0x76CC
+vram = 0x80006ACC
+size = 0x74
+[[section.functions]]
+name = "func_80006ACC"
+vram = 0x80006ACC
+size = 0x74
+[[section]]
+name = ".ps2_guest_workspace_init"
+rom = 0x78D0
+vram = 0x80006CD0
+size = 0x6C
+[[section.functions]]
+name = "ps2_guest_workspace_init"
+vram = 0x80006CD0
+size = 0x6C
+[[section]]
+name = ".func_80006D3C"
+rom = 0x1038
+vram = 0x80006D3C
+size = 0x8
+[[section.functions]]
+name = "func_80006D3C"
+vram = 0x80006D3C
+size = 0x0
+[[section]]
+name = ".func_80006D6C"
+rom = 0x796C
+vram = 0x80006D6C
+size = 0x40
+[[section.functions]]
+name = "func_80006D6C"
+vram = 0x80006D6C
+size = 0x40
+[[section]]
+name = ".func_80007174"
+rom = 0x7D74
+vram = 0x80007174
+size = 0x30
+[[section.functions]]
+name = "func_80007174"
+vram = 0x80007174
+size = 0x30
+[[section]]
+name = ".func_800071A4"
+rom = 0x7DA4
+vram = 0x800071A4
+size = 0x100
+[[section.functions]]
+name = "func_800071A4"
+vram = 0x800071A4
+size = 0x100
+[[section]]
+name = ".func_800072A4"
+rom = 0x7EA4
+vram = 0x800072A4
+size = 0x3C
+[[section.functions]]
+name = "func_800072A4"
+vram = 0x800072A4
+size = 0x3C
+[[section]]
+name = ".ps2_guest_video_buffers"
+rom = 0x8EE0
+vram = 0x800082E0
+size = 0x1B4
+[[section.functions]]
+name = "ps2_guest_video_buffers"
+vram = 0x800082E0
+size = 0x1B4
+[[section]]
+name = ".func_80008514"
+rom = 0x1038
+vram = 0x80008514
+size = 0x8
+[[section.functions]]
+name = "func_80008514"
+vram = 0x80008514
+size = 0x0
+[[section]]
+name = ".func_80008574"
+rom = 0x1038
+vram = 0x80008574
+size = 0x8
+[[section.functions]]
+name = "func_80008574"
+vram = 0x80008574
+size = 0x0
+[[section]]
+name = ".func_800092C8"
+rom = 0x1038
+vram = 0x800092C8
+size = 0x8
+[[section.functions]]
+name = "func_800092C8"
+vram = 0x800092C8
+size = 0x0
+[[section]]
+name = ".func_80009940"
+rom = 0x1038
+vram = 0x80009940
+size = 0x8
+[[section.functions]]
+name = "func_80009940"
+vram = 0x80009940
+size = 0x0
+[[section]]
+name = ".func_80009D98"
+rom = 0xA998
+vram = 0x80009D98
+size = 0x6C
+[[section.functions]]
+name = "func_80009D98"
+vram = 0x80009D98
+size = 0x6C
+[[section]]
+name = ".func_80009E04"
+rom = 0xAA04
+vram = 0x80009E04
+size = 0xB0
+[[section.functions]]
+name = "func_80009E04"
+vram = 0x80009E04
+size = 0xB0
+[[section]]
+name = ".crash_screen_init"
+rom = 0xAADC
+vram = 0x80009EDC
+size = 0xA4
+[[section.functions]]
+name = "crash_screen_init"
+vram = 0x80009EDC
+size = 0xA4
+[[section]]
+name = ".set_watch_lohi"
+rom = 0xC2A0
+vram = 0x8000B6A0
+size = 0x10
+[[section.functions]]
+name = "set_watch_lohi"
+vram = 0x8000B6A0
+size = 0x10
+[[section]]
+name = ".func_80025D44"
+rom = 0x1038
+vram = 0x80025D44
+size = 0x8
+[[section.functions]]
+name = "func_80025D44"
+vram = 0x80025D44
+size = 0x0
+[[section]]
+name = ".func_800260C0"
+rom = 0x1038
+vram = 0x800260C0
+size = 0x8
+[[section.functions]]
+name = "func_800260C0"
+vram = 0x800260C0
+size = 0x0
+[[section]]
+name = ".func_80026298"
+rom = 0x1038
+vram = 0x80026298
+size = 0x8
+[[section.functions]]
+name = "func_80026298"
+vram = 0x80026298
+size = 0x0
+[[section]]
+name = ".func_800262F0"
+rom = 0x1038
+vram = 0x800262F0
+size = 0x8
+[[section.functions]]
+name = "func_800262F0"
+vram = 0x800262F0
+size = 0x0
+[[section]]
+name = ".func_80035140"
+rom = 0x35D40
+vram = 0x80035140
+size = 0xC
+[[section.functions]]
+name = "func_80035140"
+vram = 0x80035140
+size = 0xC
+[[section]]
+name = ".Thread4_CreateThread"
+rom = 0x35F48
+vram = 0x80035348
+size = 0x54
+[[section.functions]]
+name = "Thread4_CreateThread"
+vram = 0x80035348
+size = 0x54
+[[section]]
+name = ".func_8003539C"
+rom = 0x1038
+vram = 0x8003539C
+size = 0x8
+[[section.functions]]
+name = "func_8003539C"
+vram = 0x8003539C
+size = 0x0
+[[section]]
+name = ".func_800353BC"
+rom = 0x1038
+vram = 0x800353BC
+size = 0x8
+[[section.functions]]
+name = "func_800353BC"
+vram = 0x800353BC
+size = 0x0
+[[section]]
+name = ".ps2_guest_scene_select"
+rom = 0x360B4
+vram = 0x800354B4
+size = 0x120
+[[section.functions]]
+name = "ps2_guest_scene_select"
+vram = 0x800354B4
+size = 0x120
+[[section]]
+name = ".func_800355D4"
+rom = 0x1038
+vram = 0x800355D4
+size = 0x8
+[[section.functions]]
+name = "func_800355D4"
+vram = 0x800355D4
+size = 0x0
+[[section]]
+name = ".func_800355E4"
+rom = 0x1038
+vram = 0x800355E4
+size = 0x8
+[[section.functions]]
+name = "func_800355E4"
+vram = 0x800355E4
+size = 0x0
+[[section]]
+name = ".func_80035620"
+rom = 0x36220
+vram = 0x80035620
+size = 0xAC
+[[section.functions]]
+name = "func_80035620"
+vram = 0x80035620
+size = 0xAC
+[[section]]
+name = ".func_800356CC"
+rom = 0x362CC
+vram = 0x800356CC
+size = 0x34
+[[section.functions]]
+name = "func_800356CC"
+vram = 0x800356CC
+size = 0x34
+[[section]]
+name = ".func_800416C8"
+rom = 0x1038
+vram = 0x800416C8
+size = 0x8
+[[section.functions]]
+name = "func_800416C8"
+vram = 0x800416C8
+size = 0x0
+[[section]]
+name = ".func_80041780"
+rom = 0x1038
+vram = 0x80041780
+size = 0x8
+[[section.functions]]
+name = "func_80041780"
+vram = 0x80041780
+size = 0x0
+[[section]]
+name = ".func_8004186C"
+rom = 0x1038
+vram = 0x8004186C
+size = 0x8
+[[section.functions]]
+name = "func_8004186C"
+vram = 0x8004186C
+size = 0x0
+[[section]]
+name = ".func_80041A18"
+rom = 0x1038
+vram = 0x80041A18
+size = 0x8
+[[section.functions]]
+name = "func_80041A18"
+vram = 0x80041A18
+size = 0x0
+[[section]]
+name = ".func_80041A78"
+rom = 0x42678
+vram = 0x80041A78
+size = 0x10C
+[[section.functions]]
+name = "func_80041A78"
+vram = 0x80041A78
+size = 0x10C
+[[section]]
+name = ".ps2_guest_extra_init"
+rom = 0x42784
+vram = 0x80041B84
+size = 0x6C
+[[section.functions]]
+name = "ps2_guest_extra_init"
+vram = 0x80041B84
+size = 0x6C
+[[section]]
+name = ".func_80046980"
+rom = 0x47580
+vram = 0x80046980
+size = 0x140
+[[section.functions]]
+name = "func_80046980"
+vram = 0x80046980
+size = 0x140
+[[section]]
+name = ".func_80047588"
+rom = 0x1038
+vram = 0x80047588
+size = 0x8
+[[section.functions]]
+name = "func_80047588"
+vram = 0x80047588
+size = 0x0
+[[section]]
+name = ".func_80047610"
+rom = 0x1038
+vram = 0x80047610
+size = 0x8
+[[section.functions]]
+name = "func_80047610"
+vram = 0x80047610
+size = 0x0
+[[section]]
+name = ".ps2_guest_assets_init"
+rom = 0x4CC20
+vram = 0x8004C020
+size = 0x68
+[[section.functions]]
+name = "ps2_guest_assets_init"
+vram = 0x8004C020
+size = 0x68
+[[section]]
+name = ".func_8004C09C"
+rom = 0x1038
+vram = 0x8004C09C
+size = 0x8
+[[section.functions]]
+name = "func_8004C09C"
+vram = 0x8004C09C
+size = 0x0
+[[section]]
+name = ".func_8004C398"
+rom = 0x1038
+vram = 0x8004C398
+size = 0x8
+[[section.functions]]
+name = "func_8004C398"
+vram = 0x8004C398
+size = 0x0
+[[section]]
+name = ".func_8004C8C0"
+rom = 0x1038
+vram = 0x8004C8C0
+size = 0x8
+[[section.functions]]
+name = "func_8004C8C0"
+vram = 0x8004C8C0
+size = 0x0
+[[section]]
+name = ".ps2_guest_state_check"
+rom = 0x65820
+vram = 0x80064C20
+size = 0x68
+[[section.functions]]
+name = "ps2_guest_state_check"
+vram = 0x80064C20
+size = 0x68
+[[section]]
+name = ".func_80064CE8"
+rom = 0x658E8
+vram = 0x80064CE8
+size = 0x40
+[[section.functions]]
+name = "func_80064CE8"
+vram = 0x80064CE8
+size = 0x40
+[[section]]
+name = ".func_80064DF4"
+rom = 0x1038
+vram = 0x80064DF4
+size = 0x8
+[[section.functions]]
+name = "func_80064DF4"
+vram = 0x80064DF4
+size = 0x0
+[[section]]
+name = ".func_80064DFC"
+rom = 0x659FC
+vram = 0x80064DFC
+size = 0x30
+[[section.functions]]
+name = "func_80064DFC"
+vram = 0x80064DFC
+size = 0x30
+[[section]]
+name = ".func_80064E44"
+rom = 0x1038
+vram = 0x80064E44
+size = 0x8
+[[section.functions]]
+name = "func_80064E44"
+vram = 0x80064E44
+size = 0x0
+[[section]]
+name = ".func_80064ED0"
+rom = 0x65AD0
+vram = 0x80064ED0
+size = 0x84
+[[section.functions]]
+name = "func_80064ED0"
+vram = 0x80064ED0
+size = 0x84
+[[section]]
+name = ".Game_Thread"
+rom = 0x65BB0
+vram = 0x80064FB0
+size = 0x260
+[[section.functions]]
+name = "Game_Thread"
+vram = 0x80064FB0
+size = 0x260
+[[section]]
+name = ".func_80065A18"
+rom = 0x1038
+vram = 0x80065A18
+size = 0x8
+[[section.functions]]
+name = "func_80065A18"
+vram = 0x80065A18
+size = 0x0
+[[section]]
+name = ".func_80065B20"
+rom = 0x66720
+vram = 0x80065B20
+size = 0x90
+[[section.functions]]
+name = "func_80065B20"
+vram = 0x80065B20
+size = 0x90
+[[section]]
+name = ".func_80065BB0"
+rom = 0x1038
+vram = 0x80065BB0
+size = 0x8
+[[section.functions]]
+name = "func_80065BB0"
+vram = 0x80065BB0
+size = 0x0
+[[section]]
+name = ".func_80065D9C"
+rom = 0x1038
+vram = 0x80065D9C
+size = 0x8
+[[section.functions]]
+name = "func_80065D9C"
+vram = 0x80065D9C
+size = 0x0
+[[section]]
+name = ".func_80065F50"
+rom = 0x1038
+vram = 0x80065F50
+size = 0x8
+[[section.functions]]
+name = "func_80065F50"
+vram = 0x80065F50
+size = 0x0
+[[section]]
+name = ".func_800661F0"
+rom = 0x1038
+vram = 0x800661F0
+size = 0x8
+[[section.functions]]
+name = "func_800661F0"
+vram = 0x800661F0
+size = 0x0
+[[section]]
+name = ".func_800666F0"
+rom = 0x1038
+vram = 0x800666F0
+size = 0x8
+[[section.functions]]
+name = "func_800666F0"
+vram = 0x800666F0
+size = 0x0
+[[section]]
+name = ".func_800668C0"
+rom = 0x1038
+vram = 0x800668C0
+size = 0x8
+[[section.functions]]
+name = "func_800668C0"
+vram = 0x800668C0
+size = 0x0
+[[section]]
+name = ".func_80066D24"
+rom = 0x1038
+vram = 0x80066D24
+size = 0x8
+[[section.functions]]
+name = "func_80066D24"
+vram = 0x80066D24
+size = 0x0
+[[section]]
+name = ".func_80067B8C"
+rom = 0x1038
+vram = 0x80067B8C
+size = 0x8
+[[section.functions]]
+name = "func_80067B8C"
+vram = 0x80067B8C
+size = 0x0
+[[section]]
+name = ".func_800684F0"
+rom = 0x1038
+vram = 0x800684F0
+size = 0x8
+[[section.functions]]
+name = "func_800684F0"
+vram = 0x800684F0
+size = 0x0
+[[section]]
+name = ".func_80068E14"
+rom = 0x1038
+vram = 0x80068E14
+size = 0x8
+[[section.functions]]
+name = "func_80068E14"
+vram = 0x80068E14
+size = 0x0
+[[section]]
+name = ".func_80069370"
+rom = 0x1038
+vram = 0x80069370
+size = 0x8
+[[section.functions]]
+name = "func_80069370"
+vram = 0x80069370
+size = 0x0
+[[section]]
+name = ".func_80069900"
+rom = 0x1038
+vram = 0x80069900
+size = 0x8
+[[section.functions]]
+name = "func_80069900"
+vram = 0x80069900
+size = 0x0
+[[section]]
+name = ".func_80069E38"
+rom = 0x1038
+vram = 0x80069E38
+size = 0x8
+[[section.functions]]
+name = "func_80069E38"
+vram = 0x80069E38
+size = 0x0
+[[section]]
+name = ".func_8006D240"
+rom = 0x6DE40
+vram = 0x8006D240
+size = 0x28
+[[section.functions]]
+name = "func_8006D240"
+vram = 0x8006D240
+size = 0x28
+[[section]]
+name = ".func_8006D440"
+rom = 0x1038
+vram = 0x8006D440
+size = 0x8
+[[section.functions]]
+name = "func_8006D440"
+vram = 0x8006D440
+size = 0x0
+[[section]]
+name = ".func_8006DACC"
+rom = 0x1038
+vram = 0x8006DACC
+size = 0x8
+[[section.functions]]
+name = "func_8006DACC"
+vram = 0x8006DACC
+size = 0x0
+[[section]]
+name = ".func_800727D4"
+rom = 0x1038
+vram = 0x800727D4
+size = 0x8
+[[section.functions]]
+name = "func_800727D4"
+vram = 0x800727D4
+size = 0x0
+[[section]]
+name = ".osSendMesg"
+rom = 0x1038
+vram = 0x80073AD0
+size = 0x8
+[[section.functions]]
+name = "osSendMesg"
+vram = 0x80073AD0
+size = 0x0
+[[section]]
+name = ".osStopThread"
+rom = 0x1038
+vram = 0x80073C20
+size = 0x8
+[[section.functions]]
+name = "osStopThread"
+vram = 0x80073C20
+size = 0x0
+[[section]]
+name = ".osRecvMesg"
+rom = 0x1038
+vram = 0x80073CE0
+size = 0x8
+[[section.functions]]
+name = "osRecvMesg"
+vram = 0x80073CE0
+size = 0x0
+[[section]]
+name = ".osSetIntMask"
+rom = 0x1038
+vram = 0x80073E20
+size = 0x8
+[[section.functions]]
+name = "osSetIntMask"
+vram = 0x80073E20
+size = 0x0
+[[section]]
+name = ".bzero"
+rom = 0x1038
+vram = 0x80075630
+size = 0x8
+[[section.functions]]
+name = "bzero"
+vram = 0x80075630
+size = 0x0
+[[section]]
+name = ".osContInit"
+rom = 0x1038
+vram = 0x80075C70
+size = 0x8
+[[section.functions]]
+name = "osContInit"
+vram = 0x80075C70
+size = 0x0
+[[section]]
+name = ".__osInitialize_common"
+rom = 0x1038
+vram = 0x800761FC
+size = 0x8
+[[section.functions]]
+name = "__osInitialize_common"
+vram = 0x800761FC
+size = 0x0
+[[section]]
+name = ".ps2_guest_osCreateThread"
+rom = 0x77D80
+vram = 0x80077180
+size = 0x188
+[[section.functions]]
+name = "ps2_guest_osCreateThread"
+vram = 0x80077180
+size = 0x188
+[[section]]
+name = ".osWritebackDCache"
+rom = 0x1038
+vram = 0x800776B0
+size = 0x8
+[[section.functions]]
+name = "osWritebackDCache"
+vram = 0x800776B0
+size = 0x0
+[[section]]
+name = ".ps2_guest_osEPiLinkHandle"
+rom = 0x78B60
+vram = 0x80077F60
+size = 0x44
+[[section.functions]]
+name = "ps2_guest_osEPiLinkHandle"
+vram = 0x80077F60
+size = 0x44
+[[section]]
+name = ".ps2_guest_osViBlack"
+rom = 0x78EC0
+vram = 0x800782C0
+size = 0x64
+[[section.functions]]
+name = "ps2_guest_osViBlack"
+vram = 0x800782C0
+size = 0x64
+[[section]]
+name = ".ps2_guest_osViSetMode"
+rom = 0x795E0
+vram = 0x800789E0
+size = 0x58
+[[section.functions]]
+name = "ps2_guest_osViSetMode"
+vram = 0x800789E0
+size = 0x58
+[[section]]
+name = ".ps2_guest_osFlashInit"
+rom = 0x798D0
+vram = 0x80078CD0
+size = 0xF0
+[[section.functions]]
+name = "ps2_guest_osFlashInit"
+vram = 0x80078CD0
+size = 0xF0
+[[section]]
+name = ".osFlashReadId"
+rom = 0x1038
+vram = 0x80078DC0
+size = 0x8
+[[section.functions]]
+name = "osFlashReadId"
+vram = 0x80078DC0
+size = 0x0
+[[section]]
+name = ".osCreatePiManager"
+rom = 0x1038
+vram = 0x80079240
+size = 0x8
+[[section.functions]]
+name = "osCreatePiManager"
+vram = 0x80079240
+size = 0x0
+[[section]]
+name = ".osEepromProbe"
+rom = 0x1038
+vram = 0x800799D0
+size = 0x8
+[[section.functions]]
+name = "osEepromProbe"
+vram = 0x800799D0
+size = 0x0
+[[section]]
+name = ".osGetMemSize"
+rom = 0x1038
+vram = 0x8007A160
+size = 0x8
+[[section.functions]]
+name = "osGetMemSize"
+vram = 0x8007A160
+size = 0x0
+[[section]]
+name = ".ps2_guest_osSetEventMesg"
+rom = 0x7BA00
+vram = 0x8007AE00
+size = 0xB4
+[[section.functions]]
+name = "ps2_guest_osSetEventMesg"
+vram = 0x8007AE00
+size = 0xB4
+[[section]]
+name = ".osAfterPreNMI"
+rom = 0x1038
+vram = 0x8007AED0
+size = 0x8
+[[section.functions]]
+name = "osAfterPreNMI"
+vram = 0x8007AED0
+size = 0x0
+[[section]]
+name = ".ps2_guest_osEPiStartDma"
+rom = 0x7CB00
+vram = 0x8007BF00
+size = 0x9C
+[[section.functions]]
+name = "ps2_guest_osEPiStartDma"
+vram = 0x8007BF00
+size = 0x9C
+[[section]]
+name = ".osCreateMesgQueue"
+rom = 0x1038
+vram = 0x8007C100
+size = 0x8
+[[section.functions]]
+name = "osCreateMesgQueue"
+vram = 0x8007C100
+size = 0x0
+[[section]]
+name = ".osInvalDCache"
+rom = 0x1038
+vram = 0x8007C130
+size = 0x8
+[[section.functions]]
+name = "osInvalDCache"
+vram = 0x8007C130
+size = 0x0
+[[section]]
+name = ".osInvalICache"
+rom = 0x1038
+vram = 0x8007C1E0
+size = 0x8
+[[section.functions]]
+name = "osInvalICache"
+vram = 0x8007C1E0
+size = 0x0
+[[section]]
+name = ".osJamMesg"
+rom = 0x1038
+vram = 0x8007CAF0
+size = 0x8
+[[section.functions]]
+name = "osJamMesg"
+vram = 0x8007CAF0
+size = 0x0
+[[section]]
+name = ".osSetThreadPri"
+rom = 0x1038
+vram = 0x8007CC40
+size = 0x8
+[[section.functions]]
+name = "osSetThreadPri"
+vram = 0x8007CC40
+size = 0x0
+[[section]]
+name = ".osGetTime"
+rom = 0x1038
+vram = 0x8007D5C0
+size = 0x8
+[[section.functions]]
+name = "osGetTime"
+vram = 0x8007D5C0
+size = 0x0
+[[section]]
+name = ".__osGetActiveQueue"
+rom = 0x7EB00
+vram = 0x8007DF00
+size = 0xC
+[[section.functions]]
+name = "__osGetActiveQueue"
+vram = 0x8007DF00
+size = 0xC
+[[section]]
+name = "._bcopy"
+rom = 0x1038
+vram = 0x8007DFB0
+size = 0x8
+[[section.functions]]
+name = "_bcopy"
+vram = 0x8007DFB0
+size = 0x0
+[[section]]
+name = ".__osDisableInt"
+rom = 0x1038
+vram = 0x8007E4E0
+size = 0x8
+[[section.functions]]
+name = "__osDisableInt"
+vram = 0x8007E4E0
+size = 0x0
+[[section]]
+name = ".__osRestoreInt"
+rom = 0x1038
+vram = 0x8007E550
+size = 0x8
+[[section.functions]]
+name = "__osRestoreInt"
+vram = 0x8007E550
+size = 0x0
+[[section]]
+name = ".ps2_guest_osPiGetCmdQueue"
+rom = 0x7F590
+vram = 0x8007E990
+size = 0x28
+[[section.functions]]
+name = "ps2_guest_osPiGetCmdQueue"
+vram = 0x8007E990
+size = 0x28
+[[section]]
+name = ".ps2_guest_osViSetSpecialFeatures"
+rom = 0x7F780
+vram = 0x8007EB80
+size = 0x15C
+[[section.functions]]
+name = "ps2_guest_osViSetSpecialFeatures"
+vram = 0x8007EB80
+size = 0x15C
+[[section]]
+name = ".ps2_guest_osViSetEvent"
+rom = 0x7FAC0
+vram = 0x8007EEC0
+size = 0x5C
+[[section.functions]]
+name = "ps2_guest_osViSetEvent"
+vram = 0x8007EEC0
+size = 0x5C
+[[section]]
+name = ".osCartRomInit"
+rom = 0x1038
+vram = 0x8007F270
+size = 0x8
+[[section.functions]]
+name = "osCartRomInit"
+vram = 0x8007F270
+size = 0x0
+[[section]]
+name = ".__osSetFpcCsr"
+rom = 0x1038
+vram = 0x800828A0
+size = 0x8
+[[section.functions]]
+name = "__osSetFpcCsr"
+vram = 0x800828A0
+size = 0x0
+[[section]]
+name = ".osCreateViManager"
+rom = 0x1038
+vram = 0x80084420
+size = 0x8
+[[section.functions]]
+name = "osCreateViManager"
+vram = 0x80084420
+size = 0x0
+[[section]]
+name = ".osStartThread"
+rom = 0x1038
+vram = 0x800847F0
+size = 0x8
+[[section.functions]]
+name = "osStartThread"
+vram = 0x800847F0
+size = 0x0
+[[section]]
+name = ".ps2_guest_osViSetYScale"
+rom = 0x85650
+vram = 0x80084A50
+size = 0x4C
+[[section.functions]]
+name = "ps2_guest_osViSetYScale"
+vram = 0x80084A50
+size = 0x4C
+[[section]]
+name = ".ps2_guest_overlay_trampoline"
+rom = 0x10CF70
+vram = 0x83F00000
+size = 0x8
+[[section.functions]]
+name = "ps2_guest_overlay_trampoline"
+vram = 0x83F00000
+size = 0x8
+[[section]]
+name = ".func_83F00020"
+rom = 0x1038
+vram = 0x83F00020
+size = 0x8
+[[section.functions]]
+name = "func_83F00020"
+vram = 0x83F00020
+size = 0x0
+[[section]]
+name = ".func_83F00298"
+rom = 0x1038
+vram = 0x83F00298
+size = 0x8
+[[section.functions]]
+name = "func_83F00298"
+vram = 0x83F00298
+size = 0x0
+[[section]]
+name = ".func_83F002F4"
+rom = 0x10D264
+vram = 0x83F002F4
+size = 0xFC
+[[section.functions]]
+name = "func_83F002F4"
+vram = 0x83F002F4
+size = 0xFC

@@ -1,0 +1,9 @@
+[input]
+entrypoint = 0x80000400
+rom_file_path = "../../Pokemon Stadium 2 (USA).z64"
+symbols_file_path = "dma.symbols.toml"
+output_func_path = "../generated-dma"
+single_file_output = false
+trace_mode = false
+[patches]
+ignored = ["func_80003F74","func_800092C8","func_80009940","func_800050A0","func_80004D4C","func_80004EA8","func_80005110","func_80064DF4","func_800353BC","func_800065DC","func_80006664","func_80006778","func_80006800","func_80006870"]

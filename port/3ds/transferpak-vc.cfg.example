@@ -1,0 +1,10 @@
+# Amarillo VC ingles, con ROM existente en SD. Escritura VC desactivada.
+writeback=0
+connected=1
+rom=gb/yellow.gb
+save=vc 0004000000171200 sav.dat
+
+# Rojo VC espanol: segundo slot preparado, desactivado inicialmente.
+pak2_connected=0
+pak2_rom=gb/red.gb
+pak2_save=vc 0004000000171900 sav.dat

@@ -158,7 +158,7 @@ python port/tools/setup.py --rom path/to/baserom.z64
 python port/tools/build_full.py arm --gpr32 --gen-hot port/tools/gen_hot_files.txt -j 8
 ```
 
-`setup.py` checks the ROM, downloads Gambatte, N64Recomp and pokestadiumgs at tested
+`setup.py` checks the ROM, N64Recomp and pokestadiumgs at tested
 revisions, applies the N64Recomp patches, builds the decompilation for its symbols
 and generates everything derived from the ROM on your machine. Menu assets that are
 not distributed must be supplied: see [port/assets/README.md](port/assets/README.md).
@@ -172,8 +172,6 @@ Output goes to `port/build/full/`.
   provides the symbols.
 - [PokemonStadiumRecomp](https://github.com/mstan/PokemonStadiumRecomp): the
   Pokémon Stadium 1 port whose 3DS layer this port builds on.
-- [Gambatte](https://github.com/libretro/gambatte-libretro): the GB Tower core.
-- [SameBoy](https://github.com/LIJI32/SameBoy): reference for Super Game Boy support.
 - [ares](https://github.com/ares-emulator/ares) and N64ModernRuntime: RSP vector unit.
 - Homebrew tools: devkitPro, libctru, citro3d.
 

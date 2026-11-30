@@ -28,6 +28,7 @@ typedef struct {
     struct sockaddr_in addr;
     uint32_t token;
     uint64_t seen;
+    uint32_t console;   /* la identidad de C_HELLO, si el cliente la manda (0 si no) */
 } Seat;
 typedef struct {
     bool used;
@@ -117,6 +118,7 @@ static void on_create(const struct sockaddr_in *from, In *in) {
     char name[PS2_LOBBY_NAME + 1], pass[PS2_LOBBY_PASS + 1], player[PS2_LOBBY_PLAYER + 1];
     getstr(in, name, PS2_LOBBY_NAME); getstr(in, pass, PS2_LOBBY_PASS); getstr(in, player, PS2_LOBBY_PLAYER);
     if (in->bad && version == PS2_LOBBY_VERSION) return;
+    const uint32_t console = in->n - in->at >= 4 ? get32(in) : 0;   /* opcional: clientes nuevos */
     clean_player(player);
     if (version != PS2_LOBBY_VERSION) { reply_room(from, PS2_LOBBY_E_VERSION, 0, 0); return; }
     if (!valid_name(name)) { reply_room(from, PS2_LOBBY_E_NAME, 0, 0); return; }
@@ -136,7 +138,7 @@ static void on_create(const struct sockaddr_in *from, In *in) {
     r->language = (uint8_t)language;
     snprintf(r->name, sizeof r->name, "%s", name); snprintf(r->pass, sizeof r->pass, "%s", pass);
     snprintf(r->host, sizeof r->host, "%s", player);
-    r->seat[0] = (Seat){true, *from, rand32() | 1u, now_ms()};
+    r->seat[0] = (Seat){true, *from, rand32() | 1u, now_ms(), console};
     LOG("sala %s \"%s\" (%u) creada por %s (%s)%s, juego %08X", r->private_room ? "privada" : "pública", r->name, r->id,
         r->host, who(from), pass[0] ? ", con contraseña" : "", ident);
     reply_room(from, PS2_LOBBY_OK, r->id, r->seat[0].token);
@@ -146,6 +148,7 @@ static void on_join(const struct sockaddr_in *from, In *in) {
     char name[PS2_LOBBY_NAME + 1], pass[PS2_LOBBY_PASS + 1], player[PS2_LOBBY_PLAYER + 1];
     getstr(in, name, PS2_LOBBY_NAME); getstr(in, pass, PS2_LOBBY_PASS); getstr(in, player, PS2_LOBBY_PLAYER);
     if (in->bad && version == PS2_LOBBY_VERSION) return;
+    const uint32_t console = in->n - in->at >= 4 ? get32(in) : 0;
     clean_player(player);
     if (version != PS2_LOBBY_VERSION) { reply_room(from, PS2_LOBBY_E_VERSION, 0, 0); return; }
     Room *r = find_name(name);
@@ -154,7 +157,7 @@ static void on_join(const struct sockaddr_in *from, In *in) {
     if (strcmp(r->pass, pass)) { reply_room(from, PS2_LOBBY_E_PASSWORD, 0, 0); return; }
     if (r->ident != ident) { reply_room(from, PS2_LOBBY_E_GAME, 0, 0); return; }
     if (r->seat[1].used) { reply_room(from, PS2_LOBBY_E_FULL, 0, 0); return; }
-    r->seat[1] = (Seat){true, *from, rand32() | 1u, now_ms()};
+    r->seat[1] = (Seat){true, *from, rand32() | 1u, now_ms(), console};
     LOG("%s (%s) entra en la sala \"%s\" (%u)", player, who(from), r->name, r->id);
     reply_room(from, PS2_LOBBY_OK, r->id, r->seat[1].token);
 }
@@ -164,32 +167,87 @@ static void on_join(const struct sockaddr_in *from, In *in) {
  * tener respuesta y refresca cada 8 s); además, un tope global de bytes de
  * S_LIST por segundo para los ataques repartidos entre muchas IP. Lo que
  * sobra se descarta en silencio: el cliente vuelve a preguntar. */
-enum { LIST_RATE = 2, LIST_BURST = 4, LIST_SLOTS = 4096, LIST_GLOBAL_BYTES = 64 * 1024 };
+enum { LIST_RATE = 2, LIST_BURST = 4, BUCKET_SLOTS = 4096, LIST_GLOBAL_BYTES = 64 * 1024 };
 typedef struct { uint32_t ip; uint32_t milli; uint64_t at; } Bucket;   /* milli: fichas x1000 */
-static Bucket list_buckets[LIST_SLOTS];
+static Bucket list_buckets[BUCKET_SLOTS], hello_buckets[BUCKET_SLOTS];
 static uint64_t list_second; static uint32_t list_bytes, list_dropped;
+static bool bucket_take(Bucket *table, const struct sockaddr_in *from, uint32_t rate, uint32_t burst) {
+    const uint64_t now = now_ms();
+    const uint32_t ip = from->sin_addr.s_addr;
+    Bucket *b = &table[(ip * 2654435761u) >> 20 & (BUCKET_SLOTS - 1)];
+    if (b->ip != ip || !b->at) { b->ip = ip; b->milli = burst * 1000u; b->at = now; }
+    const uint64_t refill = (now - b->at) * rate;   /* ms x fichas/s = milli-fichas */
+    b->milli = refill >= burst * 1000u - b->milli ? burst * 1000u : b->milli + (uint32_t)refill;
+    b->at = now;
+    if (b->milli < 1000u) return false;
+    b->milli -= 1000u;
+    return true;
+}
 static bool list_allowed(const struct sockaddr_in *from) {
     const uint64_t now = now_ms();
     if (now - list_second >= 1000) {
         if (list_dropped) LOG("listas descartadas por exceso: %u", list_dropped);
         list_second = now; list_bytes = 0; list_dropped = 0;
     }
-    const uint32_t ip = from->sin_addr.s_addr;
-    Bucket *b = &list_buckets[(ip * 2654435761u) >> 20 & (LIST_SLOTS - 1)];
-    if (b->ip != ip || !b->at) { b->ip = ip; b->milli = LIST_BURST * 1000u; b->at = now; }
-    const uint64_t refill = (now - b->at) * LIST_RATE;   /* ms x fichas/s = milli-fichas */
-    b->milli = refill >= LIST_BURST * 1000u - b->milli ? LIST_BURST * 1000u : b->milli + (uint32_t)refill;
-    b->at = now;
-    if (b->milli < 1000u || list_bytes >= LIST_GLOBAL_BYTES) { list_dropped++; return false; }
-    b->milli -= 1000u;
+    if (list_bytes >= LIST_GLOBAL_BYTES || !bucket_take(list_buckets, from, LIST_RATE, LIST_BURST)) { list_dropped++; return false; }
     return true;
+}
+
+/* ---- consolas en línea ----
+ * Las que mandan C_HELLO (red activada en el menú) y siguen vivas, más los
+ * sitios de las salas que no se cuentan ya así (clientes antiguos, sin
+ * identidad). Sin respuesta, así que no amplifica; aun así, un cubo por IP y
+ * como mucho PRESENCE_PER_IP consolas por IP, para que nadie infle la cuenta. */
+enum { MAX_PRESENCE = 2048, PRESENCE_PER_IP = 8 };
+typedef struct { uint32_t console, ip; uint64_t seen; } Presence;
+static Presence presence[MAX_PRESENCE];
+static unsigned online_players;
+static void count_online(void);
+static void on_hello(const struct sockaddr_in *from, In *in) {
+    const uint32_t version = get8(in), console = get32(in);
+    if (in->bad || version != PS2_LOBBY_VERSION || !console || !bucket_take(hello_buckets, from, 1, 4)) return;
+    const uint64_t now = now_ms();
+    Presence *free_slot = NULL; unsigned same_ip = 0;
+    for (int i = 0; i < MAX_PRESENCE; i++) {
+        Presence *p = &presence[i];
+        const bool alive = p->console && now - p->seen <= PS2_LOBBY_PRESENCE_MS;
+        if (alive && p->console == console) { p->ip = from->sin_addr.s_addr; p->seen = now; return; }
+        if (alive && p->ip == from->sin_addr.s_addr) same_ip++;
+        if (!alive && !free_slot) free_slot = p;
+    }
+    if (!free_slot || same_ip >= PRESENCE_PER_IP) return;
+    *free_slot = (Presence){console, from->sin_addr.s_addr, now};
+    count_online();   /* la lista que pida justo después ya la cuenta */
+}
+static void on_bye(const struct sockaddr_in *from, In *in) {
+    const uint32_t console = get32(in);
+    if (in->bad || !console) return;
+    for (int i = 0; i < MAX_PRESENCE; i++)
+        if (presence[i].console == console && presence[i].ip == from->sin_addr.s_addr) { presence[i].console = 0; count_online(); }
+}
+static bool present(uint32_t console, uint64_t now) {
+    if (!console) return false;
+    for (int i = 0; i < MAX_PRESENCE; i++)
+        if (presence[i].console == console && now - presence[i].seen <= PS2_LOBBY_PRESENCE_MS) return true;
+    return false;
+}
+static void count_online(void) {   /* una vez por segundo, desde expire */
+    const uint64_t now = now_ms();
+    unsigned n = 0;
+    for (int i = 0; i < MAX_PRESENCE; i++)
+        if (presence[i].console) { if (now - presence[i].seen <= PS2_LOBBY_PRESENCE_MS) n++; else presence[i].console = 0; }
+    for (int i = 0; i < MAX_ROOMS; i++)
+        for (int s = 0; s < 2; s++)
+            if (rooms[i].used && rooms[i].seat[s].used && !present(rooms[i].seat[s].console, now)) n++;
+    online_players = n;
 }
 static void on_list(const struct sockaddr_in *from, In *in) {
     const uint32_t version = get8(in);
     if (in->bad || !list_allowed(from)) return;
     Out o; head(&o, PS2_LOBBY_S_LIST);
-    unsigned total = 0, players = 0;
-    for (int i = 0; i < MAX_ROOMS; i++) if (rooms[i].used) { total++; players += rooms[i].seat[0].used + rooms[i].seat[1].used; }
+    unsigned total = 0;
+    for (int i = 0; i < MAX_ROOMS; i++) if (rooms[i].used) total++;
+    const unsigned players = online_players;   /* consolas con la red activada y las de las salas */
     put8(&o, total & 255); put8(&o, total >> 8); put8(&o, players & 255); put8(&o, players >> 8);
     if (version != PS2_LOBBY_VERSION) { put8(&o, 0); list_bytes += (uint32_t)o.n; send_to(from, &o); return; }
     const int at = o.n; put8(&o, 0);
@@ -281,11 +339,13 @@ static int serve(unsigned port) {
                     case PS2_LOBBY_C_LIST: on_list(&from, &in); break;
                     case PS2_LOBBY_C_RELAY: on_relay(&from, &in); break;
                     case PS2_LOBBY_C_LEAVE: on_leave(&from, &in); break;
+                    case PS2_LOBBY_C_HELLO: on_hello(&from, &in); break;
+                    case PS2_LOBBY_C_BYE: on_bye(&from, &in); break;
                     }
                 }
             }
         }
-        if (now_ms() - last_expire >= 1000) { expire(); last_expire = now_ms(); }
+        if (now_ms() - last_expire >= 1000) { expire(); count_online(); last_expire = now_ms(); }
     }
 }
 

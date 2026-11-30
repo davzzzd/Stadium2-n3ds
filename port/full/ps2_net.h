@@ -184,6 +184,9 @@ void ps2_net_room_set_chat(unsigned mode);
 bool ps2_net_lobby_list_begin(const char *server, unsigned port);
 int ps2_net_lobby_list_poll(Ps2LobbyRoom *rooms, int max, unsigned *ping_ms, unsigned *total_rooms, unsigned *total_players);
 void ps2_net_lobby_list_end(void);
+/* Avisa al servidor de salas de que esta consola tiene la red activada
+ * (C_HELLO, cada PS2_LOBBY_HELLO_MS) o de que la desactiva (bye: C_BYE). */
+void ps2_net_lobby_hello(const char *server, unsigned port, bool bye);
 /* La identidad en un número, para las salas. */
 uint32_t ps2_net_ident_hash(const Ps2NetIdent *id);
 /* La IPv4 de esta máquina en la red local ("192.168.1.20"); false sin red. En

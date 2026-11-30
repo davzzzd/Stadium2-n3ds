@@ -258,6 +258,7 @@ static char s_net_why[96], s_net_ip[24];
 static TpakRoom s_rooms[TPAK_ROOMS_MAX];
 static int s_room_count, s_room_sel, s_list_state;
 static unsigned s_ping, s_online_rooms, s_online_players;
+static uint64_t s_hello_at;   /* el último C_HELLO al servidor (0: mandarlo ya) */
 static uint64_t s_list_at;
 enum { NET_DELAY_MIN = 2, NET_DELAY_MAX = 8 };
 static const char *const s_room_type_codes[3] = { "public", "private", "local" };
@@ -1194,7 +1195,18 @@ static void net_list_refresh(void) {
     if (s_list_state == TPAK_LIST_FAILED) s_list_at = osGetTime();
     s_redraw = true;
 }
+/* Con la red activada, la consola se anuncia al servidor cada
+ * PS2_LOBBY_HELLO_MS: el servidor cuenta así los jugadores en línea, estén o
+ * no en una sala. bye: la red se desactiva. */
+static void net_hello(uint64_t now, bool bye) {
+    if (!s_net_server[0]) return;
+    char host[64];
+    const unsigned port = net_server_split(host, sizeof host);
+    ps2_net_lobby_hello(host, port, bye);
+    s_hello_at = bye ? 0 : now;
+}
 static void net_list_step(uint64_t now) {
+    if (s_net_online && !net_busy() && s_net_server[0] && now - s_hello_at >= PS2_LOBBY_HELLO_MS) net_hello(now, false);
     if (s_list_state != TPAK_LIST_LOADING) {
         /* Se refresca solo, mirando la lista o el inicio, sin conexión en marcha. */
         const uint64_t every = s_net_screen == TPAK_NET_ROOMS ? 8000u : 20000u;
@@ -1367,6 +1379,7 @@ static void net_set_server(void) {
     snprintf(s_net_server, sizeof s_net_server, "%s", t);
     s_room_count = 0; s_list_state = TPAK_LIST_IDLE;
     save_config();
+    if (s_net_online) net_hello(osGetTime(), false);   /* el servidor nuevo, ya */
     net_list_refresh();
 }
 /* B mientras conecta o en la sala previa: se cancela o se sale de ella. */
@@ -1493,8 +1506,10 @@ static void net_toggle_online(void) {
         ui_sound(UI_PRESS);
         s_net_focus = s_net_card;
         set_status("Connected"); s_status_until = osGetTime() + 1500u;
+        net_hello(osGetTime(), false);   /* antes de la lista: que ya cuente esta consola */
         net_list_refresh();
     } else {
+        net_hello(osGetTime(), true);
         ps2_net_lobby_list_end();
         ps2_net_udp_close();
         s_net_online = false; s_net_ip[0] = 0; s_net_ip_tried = false;

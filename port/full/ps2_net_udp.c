@@ -81,6 +81,22 @@ static int raw_send(const void *buf, int len) {
 }
 static void put32le(uint8_t *p, uint32_t v) { for (int i = 0; i < 4; i++) p[i] = (uint8_t)(v >> (8 * i)); }
 static uint32_t get32le(const uint8_t *p) { return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24; }
+/* La identidad de esta consola para el servidor de salas (C_HELLO): al azar,
+ * la misma mientras el port está abierto. */
+static uint32_t console_id;
+static uint32_t lobby_console(void) {
+    if (!console_id) {
+        uint32_t x = (uint32_t)now_ms(NULL) ^ (uint32_t)(uintptr_t)&x * 2654435761u;
+#ifdef __3DS__
+        x ^= (uint32_t)svcGetSystemTick() * 0x9E3779B9u ^ (uint32_t)(svcGetSystemTick() >> 32);
+#else
+        x ^= (uint32_t)time(NULL) * 0x9E3779B9u ^ (uint32_t)getpid() << 16;
+#endif
+        x ^= x >> 16; x *= 0x7FEB352Du; x ^= x >> 15; x *= 0x846CA68Bu; x ^= x >> 16;
+        console_id = x ? x : 1u;
+    }
+    return console_id;
+}
 static void room_send(int type, const void *payload, int len) {
     uint8_t b[PS2_LOBBY_MAX_PAYLOAD + 64]; int n = 0;
     put32le(b, PS2_LOBBY_MAGIC); n = 4; b[n++] = (uint8_t)type;
@@ -91,6 +107,7 @@ static void room_send(int type, const void *payload, int len) {
         memcpy(b + n, room_name, strlen(room_name)); n += PS2_LOBBY_NAME;
         memcpy(b + n, room_pass, strlen(room_pass)); n += PS2_LOBBY_PASS;
         memcpy(b + n, room_player, strlen(room_player)); n += PS2_LOBBY_PLAYER;
+        put32le(b + n, lobby_console()); n += 4;   /* opcional: no contarla dos veces en línea */
     } else {
         put32le(b + n, room_token); n += 4;
         if (len > 0 && len <= PS2_LOBBY_MAX_PAYLOAD) { memcpy(b + n, payload, (size_t)len); n += len; }
@@ -366,6 +383,27 @@ int ps2_net_lobby_list_poll(Ps2LobbyRoom *rooms, int max, unsigned *ping_ms, uns
     }
 }
 void ps2_net_lobby_list_end(void) { if (list_sock >= 0) { close(list_sock); list_sock = -1; } }
+/* C_HELLO / C_BYE: un datagrama suelto, sin respuesta. La dirección del
+ * servidor se resuelve solo cuando cambia (el DNS bloquea). */
+static char hello_server[64]; static unsigned hello_port; static struct sockaddr_in hello_to;
+void ps2_net_lobby_hello(const char *server, unsigned port, bool bye) {
+    if (!server || !server[0]) return;
+#ifdef __3DS__
+    if (!soc_start()) return;
+#endif
+    if (strcmp(hello_server, server) || hello_port != port) {
+        if (!resolve(server, port, &hello_to)) { hello_server[0] = 0; return; }
+        snprintf(hello_server, sizeof hello_server, "%s", server); hello_port = port;
+    }
+    const int s = socket(AF_INET, SOCK_DGRAM, 0);
+    if (s < 0) return;
+    uint8_t q[10]; int n = 0;
+    put32le(q, PS2_LOBBY_MAGIC); n = 4; q[n++] = (uint8_t)(bye ? PS2_LOBBY_C_BYE : PS2_LOBBY_C_HELLO);
+    if (!bye) q[n++] = PS2_LOBBY_VERSION;
+    put32le(q + n, lobby_console()); n += 4;
+    sendto(s, q, (size_t)n, 0, (struct sockaddr *)&hello_to, sizeof hello_to);
+    close(s);
+}
 void ps2_net_udp_close(void) {
     /* La despedida antes de vaciar la cola de la red simulada, que la retiene. */
     if (sock >= 0 && room_mode && room_token) for (int i = 0; i < 2; i++) room_send(PS2_LOBBY_C_LEAVE, NULL, 0);

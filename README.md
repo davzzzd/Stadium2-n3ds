@@ -125,7 +125,7 @@ but menu navigation stays with the host.
      for your home network, which shows your IP) and an optional 4-digit PIN. Pick
      **Text** chat or **Stickers**.
    - **Join**: connect directly to a Local host by IP and port.
-3. In the **Battle Lobby** both players press **A** (Ready) and the game starts.
+3. In the **Pairing Lobby** both players press **A** (Ready) and the game starts.
 
 During an online session the bottom screen becomes the session panel: ping, the chat
 with an on-screen keyboard (or the sticker carousel), **Chat ON/OFF** and **Leave**

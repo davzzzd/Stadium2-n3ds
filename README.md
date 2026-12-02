@@ -138,8 +138,26 @@ own with [`port/tools/lobby`](port/tools/lobby) (`ps2_lobby.c`, UDP port 7800).
 
 ## Languages
 
-Place `baserom-es.z64`, `baserom-fr.z64`, `baserom-de.z64` or `baserom-it.z64` next to
-`baserom.z64`, then pick the language in **Options > Language**.
+The other languages run the USA code with the resources of your Spanish, French,
+German or Italian ROM, combined on a PC with
+[`port/tools/make_hybrid.py`](port/tools/make_hybrid.py) (Python 3):
+
+```
+python make_hybrid.py baserom.z64 "Your French ROM.z64" baserom-fr.z64
+```
+
+The original ROM can't be used directly. Place the result (`baserom-es.z64`,
+`baserom-fr.z64`, `baserom-de.z64` or `baserom-it.z64`) next to `baserom.z64`, then
+pick the language in **Options > Language**.
+
+## Troubleshooting
+
+| Problem | Solution |
+|---|---|
+| **"No se pudo preparar el ROM"** | The file name must be exactly `baserom.z64` (or `baserom-xx.z64` for the language you picked), all lowercase, in `sd:/3ds/PokemonStadium2/`. Windows may hide the extension, so check it isn't `baserom.z64.z64` or `baserom(1).z64`. The ROM must be 64 MB and in `.z64` byte order. A Spanish, French, German or Italian ROM must be converted first (see [Languages](#languages)). |
+| **"FALLO: Pila de hilo" at startup** | The port ran out of memory. This happens after using 3dsDL, which leaves part of the system memory in use. Restart the console and launch the game again. |
+| **FBI can't install from a GitHub link ("Failed to verify TLS certificate")** | The 3DS can't verify GitHub's certificate. Scan the QR code from the release, or copy the CIA to the SD card and install it from there. |
+| **Japanese Virtual Console games don't show up** | Only the Western Game Boy games are supported, like on the original Western Stadium 2. |
 
 ## Reporting problems
 

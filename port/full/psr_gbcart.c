@@ -90,7 +90,7 @@ bool psr_gb_identify(const uint8_t* h, size_t size, PsrGbInfo* info) {
     return info->logo_ok;
 }
 
-/* The USA Stadium (func_80023324) and its GB Tower accept a cartridge only by
+/* The USA Stadium (func_80023244) and its GB Tower accept a cartridge only by
  * the exact titles POKEMON RED/GREEN/BLUE/YELLOW: European Yellow
  * ("POKEMON YELAPSS") and the French/German/Italian Red and Blue were "not
  * usable", as on a real N64. Their saves share the English layout, so the

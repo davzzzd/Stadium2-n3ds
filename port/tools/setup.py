@@ -1,23 +1,27 @@
 """Prepara el árbol para compilar: dependencias fijadas y todo lo que sale de la ROM.
 
+Versión japonesa (Pocket Monsters Stadium 金銀, NP3J).
+
 Uso (desde la raíz del repositorio, en Windows con devkitPro, MSYS2 y WSL):
     python port/tools/setup.py --rom ruta/a/baserom.z64
     python port/tools/setup.py --skip-pret        # si el ELF de pret ya existe
 
 Pasos:
-  1. Copia y comprueba la ROM USA (MD5 1561c75d11cedf356a8ddb1a4a5f9d5d).
+  1. Copia y comprueba la ROM japonesa (MD5 a17aadcc962393d476edc321e59c504b).
   2. Descarga gambatte-libretro, el fork de N64Recomp y pret/pokestadiumgs en las
      revisiones probadas (vendor-src/ y pokestadiumgs/, fuera de git).
   3. Aplica port/vendor/N64Recomp/patches y compila N64Recomp y RSPRecomp (CMake).
-  4. Compila el decomp de pret en WSL para obtener el ELF con los símbolos.
+  4. Aplica port/vendor/pokestadiumgs (los fragmentos JP desensamblados, con el
+     código separado de los datos), compila el decomp de pret en WSL y añade a
+     las funciones de los fragmentos su tamaño (elf_fill_sizes.py).
   5. Recompila el juego (port/generated-min) y genera las cabeceras derivadas.
 Nada de lo generado debe subirse al repositorio (.gitignore lo excluye)."""
 import argparse, hashlib, pathlib, shutil, subprocess, sys
 
 root = pathlib.Path(__file__).resolve().parents[2]
 port = root / 'port'
-ROM = root / 'Pokemon Stadium 2 (USA).z64'
-ROM_MD5 = '1561c75d11cedf356a8ddb1a4a5f9d5d'
+ROM = root / 'Pocket Monsters Stadium GS (J).z64'
+ROM_MD5 = 'a17aadcc962393d476edc321e59c504b'
 DEPS = {  # carpeta: (url, revisión, submódulos que hacen falta)
     'vendor-src/gambatte-libretro': ('https://github.com/libretro/gambatte-libretro.git',
                                      '77f2567d718b8973d02caa2daa8dce4953faf811', []),
@@ -31,13 +35,21 @@ def run(cmd, cwd=root, **kw):
     print('>', ' '.join(str(c) for c in cmd), flush=True)
     subprocess.run([str(c) for c in cmd], cwd=cwd, check=True, **kw)
 
+def apply_patches(folder, repo):
+    for patch in sorted(folder.glob('*.patch')):
+        # Ya aplicado si el inverso se puede aplicar.
+        if subprocess.run(['git', 'apply', '--reverse', '--check', str(patch)], cwd=repo,
+                          capture_output=True).returncode == 0:
+            continue
+        run(['git', 'apply', patch], cwd=repo)
+
 def step_rom(src):
     if src:
         shutil.copyfile(src, ROM)
     if not ROM.exists():
-        sys.exit(f'Falta la ROM: copia tu Pokémon Stadium 2 (USA) como "{ROM.name}" o usa --rom')
+        sys.exit(f'Falta la ROM: copia tu Pocket Monsters Stadium 金銀 como "{ROM.name}" o usa --rom')
     if hashlib.md5(ROM.read_bytes()).hexdigest() != ROM_MD5:
-        sys.exit('La ROM no es la USA esperada (MD5 distinto). Debe ser big-endian (.z64).')
+        sys.exit('La ROM no es la japonesa esperada (MD5 distinto). Debe ser big-endian (.z64).')
 
 def step_deps():
     for rel, (url, rev, subs) in DEPS.items():
@@ -50,25 +62,23 @@ def step_deps():
 
 def step_n64recomp():
     d = root / 'vendor-src/N64Recomp'
-    for patch in sorted((port / 'vendor/N64Recomp/patches').glob('*.patch')):
-        # Ya aplicado si el inverso se puede aplicar.
-        if subprocess.run(['git', 'apply', '--reverse', '--check', str(patch)], cwd=d,
-                          capture_output=True).returncode == 0:
-            continue
-        run(['git', 'apply', patch], cwd=d)
+    apply_patches(port / 'vendor/N64Recomp/patches', d)
     build = d / 'build_s2'
     run(['cmake', '-S', d, '-B', build, '-DCMAKE_BUILD_TYPE=Release'])
     run(['cmake', '--build', build, '--target', 'N64Recomp', 'RSPRecomp', '-j', '8'])
 
 def step_pret():
     d = root / 'pokestadiumgs'
-    (d / 'baseroms/us').mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(ROM, d / 'baseroms/us/baserom.z64')
+    apply_patches(port / 'vendor/pokestadiumgs', d)
+    (d / 'baseroms/jp').mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROM, d / 'baseroms/jp/baserom.z64')
     wsl = subprocess.run(['wsl', 'wslpath', '-a', str(d).replace('\\', '/')], capture_output=True,
                          text=True, check=True).stdout.strip()
-    run(['wsl', '--cd', wsl, '--exec', 'bash', '-lc', 'VERSION=us make init && make VERSION=us COLOR=0 -j4'])
-    if not (d / 'build/pokestadiumgs-us.elf').exists():
-        sys.exit('pret no generó build/pokestadiumgs-us.elf')
+    run(['wsl', '--cd', wsl, '--exec', 'bash', '-lc', 'VERSION=jp make init && make VERSION=jp COLOR=0 -j4'])
+    elf = d / 'build/pokestadiumgs-jp.elf'
+    if not elf.exists():
+        sys.exit('pret no generó build/pokestadiumgs-jp.elf')
+    run([sys.executable, port / 'tools/elf_fill_sizes.py', elf, d / 'build/pokestadiumgs-jp-sized.elf'])
 
 def step_generate():
     exe = root / 'vendor-src/N64Recomp/build_s2/N64Recomp.exe'

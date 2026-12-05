@@ -125,6 +125,10 @@ static unsigned ui_next_char(const unsigned char** p) {
     if((c==0xC2u||c==0xC3u)&&((*p)[1]&0xC0u)==0x80u){
         const unsigned code=((c&0x1Fu)<<6)|((*p)[1]&0x3Fu);*p+=2;return code;
     }
+    /* Versión japonesa: kana, kanji y signos japoneses (3 bytes). */
+    if((c&0xF0u)==0xE0u&&((*p)[1]&0xC0u)==0x80u&&((*p)[2]&0xC0u)==0x80u){
+        const unsigned code=((c&0x0Fu)<<12)|(((*p)[1]&0x3Fu)<<6)|((*p)[2]&0x3Fu);*p+=3;return code;
+    }
     ++*p;while((**p&0xC0u)==0x80u)++*p;
     return '?';
 }

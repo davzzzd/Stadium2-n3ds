@@ -261,10 +261,10 @@ bool ps2_rom_dma(Ps2Rom *r,uint32_t a,uint8_t *ram,size_t cap,uint32_t dst,size_
 }
 bool ps2_rom_validate(Ps2Rom *r) {
     uint8_t h[64];const uint8_t magic[]={0x80,0x37,0x12,0x40};
-    const uint8_t revision[]={0x03,0x57,0x11,0x82,0x89,0x2f,0xd0,0x6d};
+    const uint8_t revision[]={0xee,0x4f,0xd7,0xc2,0x9c,0xf1,0xd9,0x38};   /* JP (NP3J) */
     Ps2Source *s=source_for(r,0);
     return s&&s->base==0&&s->size==PS2_ROM_SIZE&&ps2_rom_read(r,0,h,sizeof(h))&&
-        !memcmp(h,magic,4)&&!memcmp(h+16,revision,8)&&!memcmp(h+59,"NP3E",4)&&h[63]==0;
+        !memcmp(h,magic,4)&&!memcmp(h+16,revision,8)&&!memcmp(h+59,"NP3J",4)&&h[63]==0;
 }
 bool ps2_rom_prepare(Ps2Rom *r,uint8_t *ram,size_t cap) {
     if(cap<PS2_RAM_SIZE||!ps2_rom_validate(r))return false;

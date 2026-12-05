@@ -38,6 +38,7 @@
 #include PIX_FONT_HEADER
 #else
 #include "ps2_menu_font.h"
+#include "ps2_menu_font_ja.h"   /* versión japonesa: kana y kanji del menú */
 #endif
 #ifndef PIX_CLOCK_FONT
 #define PIX_CLOCK_FONT 2
@@ -75,8 +76,10 @@ enum {
 };
 /* Filas de las opciones, de arriba abajo. Screen y Language muestran un
  * valor; las demás son interruptores. */
-enum { TPAK_OPT_LANGUAGE, TPAK_OPT_QUICK, TPAK_OPT_FPS, TPAK_OPT_DEBUG };
-#define TPAK_OPTION_COUNT 4
+/* Versión japonesa: sin opción de idioma (una sola ROM). TPAK_OPT_LANGUAGE queda
+ * fuera de la lista (no se dibuja ni recibe el foco). */
+enum { TPAK_OPT_QUICK, TPAK_OPT_FPS, TPAK_OPT_DEBUG, TPAK_OPT_LANGUAGE };
+#define TPAK_OPTION_COUNT 3
 /* Multiplayer (ps2_net_view.h): las pantallas, las filas de cada una (el
  * botón ancho es TPAK_NET_FOCUS_BUTTON), lo que se intenta y la lista. */
 enum { TPAK_NET_HOME, TPAK_NET_ROOMS, TPAK_NET_CREATE, TPAK_NET_DIRECT };
@@ -193,9 +196,8 @@ typedef struct {
 static const uint32_t tpak_game_colors[TPAK_GAMES]={0xe3493b,0x3e7fd9,0xf2c230,0xc9a23a,0xa9b3bf,0x5fc3e4};
 static const char* const tpak_game_names[TPAK_GAMES]={"Red","Blue","Yellow","Gold","Silver","Crystal"};
 static const char* const tpak_game_caps[TPAK_GAMES]={"RED","BLUE","YELLOW","GOLD","SILVER","CRYSTAL"};
-static const char* const tpak_option_labels[TPAK_OPTION_COUNT]={"LANGUAGE","AUTO START","FPS","LOG"};
+static const char* const tpak_option_labels[TPAK_OPTION_COUNT]={"AUTO START","FPS","LOG"};
 static const char* const tpak_option_help[TPAK_OPTION_COUNT]={
-    "Switch between English, Spanish, French, German and Italian.",
     "The game opens directly next time, skipping this menu.",
     "Lets you see the game's performance on the bottom screen.",
     "Saves detailed logs to the SD card to help find problems. Leave it off for normal play.",
@@ -220,15 +222,32 @@ static unsigned pix_fold(unsigned c,int* mark) {
     if(c>=192u&&c<=255u){*mark=marks[c-192u];return (unsigned char)base[c-192u];}
     if(c>=32u&&c<=126u)return c;
     if(c==0xBFu||c==0xA1u){*mark=5;return c==0xBFu?'?':'!';}
+    if(c>0xFFu)return c;   /* japonés: pix_glyph lo busca en ps2_menu_font_ja.h */
     return '?';
 }
-static const PixGlyph* pix_glyph(unsigned font,unsigned c) { return &pix_glyphs[font][c-32u]; }
+static const PixGlyph* pix_glyph(unsigned font,unsigned c) {
+    if(c>0xFFu) {
+        int lo=0,hi=PIX_JA_COUNT-1;
+        while(lo<=hi) {
+            const int mid=(lo+hi)/2;
+            if(pix_ja_codes[mid]==c)return pix_ja_glyphs[font][mid].width?&pix_ja_glyphs[font][mid]:&pix_glyphs[font]['?'-32];
+            if(pix_ja_codes[mid]<c)lo=mid+1;else hi=mid-1;
+        }
+        return &pix_glyphs[font]['?'-32];
+    }
+    return &pix_glyphs[font][c-32u];
+}
+/* La cobertura de un glifo: la de Arial o la japonesa. */
+static const unsigned char* pix_bits(const PixGlyph* g) {
+    const PixGlyph* ja=&pix_ja_glyphs[0][0];
+    return g>=ja&&g<ja+PIX_FONT_SIZES*PIX_JA_COUNT?pix_ja_bitmap:pix_font_bitmap;
+}
 /* Lo alto de las mayúsculas (la "H" sin el hueco de los descendentes), para
  * centrar en vertical una palabra en mayúsculas. */
 static int pix_caps(unsigned font) {
     const PixGlyph* g=&pix_glyphs[font]['H'-32];
     for(int row=(int)g->height-1;row>=0;--row)
-        for(int col=0;col<(int)g->width;++col)if(pix_font_bitmap[g->offset+row*g->width+col]>127)return row+1;
+        for(int col=0;col<(int)g->width;++col)if(pix_bits(g)[g->offset+row*g->width+col]>127)return row+1;
     return (int)g->height;
 }
 static int pix_width(const char* s,unsigned font,int scale) {
@@ -259,7 +278,7 @@ static void pix_text(bool top,int x,int y,const char* s,uint32_t color,unsigned 
         if(mark==8)mark=0;
         for(int rep=0;rep<twice;++rep,x+=rep<twice?g->advance*scale:0) {
         for(unsigned row=0;row<g->height;++row)for(unsigned col=0;col<g->width;++col) {
-            const unsigned a=flip?pix_font_bitmap[g->offset+(g->height-1-row)*g->width+(g->width-1-col)]:pix_font_bitmap[g->offset+row*g->width+col];
+            const unsigned a=flip?pix_bits(g)[g->offset+(g->height-1-row)*g->width+(g->width-1-col)]:pix_bits(g)[g->offset+row*g->width+col];
             if(!a||x+(int)col*scale<pix_clip_x0||x+(int)col*scale>=pix_clip_x1)continue;
             if(a==255u)ui_box(top,x+(int)col*scale,gy+(int)row*scale,scale,scale,color);
             else ui_blend_box(top,x+(int)col*scale,gy+(int)row*scale,scale,scale,color,a);  /* letras suavizadas */
@@ -289,7 +308,7 @@ static void pix_text(bool top,int x,int y,const char* s,uint32_t color,unsigned 
  * el texto entero, así nada salta de sitio mientras se escribe). */
 static int pix_paragraph_n(bool top,int x,int y,int width,int pitch,int max_lines,const char* s,uint32_t color,unsigned font,int limit) {
     s=tpak_tr(s);
-    char line[96];int lines=0,done=0;
+    char line[256];int lines=0,done=0;   /* japonés: 3 bytes por letra */
     while(*s&&lines<max_lines) {
         int n=0,last=-1,w=0;
         while(s[n]&&s[n]!='\n') {
@@ -300,6 +319,17 @@ static int pix_paragraph_n(bool top,int x,int y,int width,int pitch,int max_line
             w+=adv;n=(int)((const char*)q-s);
         }
         if(s[n]&&s[n]!='\n'&&last>0)n=last;
+        else if(s[n]&&s[n]!='\n'&&n>0) {
+            /* Japonés (sin espacios): ninguna línea empieza por 、。！？）ー… ni
+             * por kana pequeña; la letra de antes baja con ella (kinsoku). */
+            const unsigned char* q=(const unsigned char*)s+n;
+            const unsigned next=ui_next_char(&q);
+            static const unsigned short no_start[]={0x3001,0x3002,0xFF01,0xFF1F,0xFF09,0xFF1A,0x30FC,0x2026,
+                                                    0x3063,0x30C3,0x3083,0x3085,0x3087,0x30E3,0x30E5,0x30E7,0x30FB};
+            bool bad=false;
+            for(unsigned k=0;k<sizeof(no_start)/sizeof(no_start[0]);++k)if(next==no_start[k])bad=true;
+            if(bad) { int b=n-1; while(b>0&&((unsigned char)s[b]&0xC0u)==0x80u)--b; if(b>0)n=b; }
+        }
         int cut=limit-done<n?limit-done:n;
         if(cut<0)cut=0;
         while(cut>0&&cut<n&&((unsigned char)s[cut]&0xC0u)==0x80u)--cut;   /* no parte una letra con tilde */
@@ -318,7 +348,7 @@ static int pix_paragraph(bool top,int x,int y,int width,int pitch,int max_lines,
  * menú) y tpak_typing, si aún falta (hay que seguir redibujando). Una sola
  * descripción a la vez. */
 enum { TPAK_TYPE_MS=18 };   /* por letra */
-static char tpak_type_text[192];
+static char tpak_type_text[384];
 static unsigned tpak_type_start;
 static bool tpak_type_busy,tpak_type_used;
 static int tpak_typed(const char* text,unsigned ms) {
@@ -676,7 +706,7 @@ enum { TPAK_MARQUEE_PAUSE_MS=1200, TPAK_MARQUEE_PX_PER_S=40, TPAK_MSG_FONT=1 };
 static bool tpak_text_scrolls(const char* text,int width) { return pix_width(text,TPAK_MSG_FONT,1)>width; }
 static void tpak_marquee(int x,int y,int width,const char* text,uint32_t color,unsigned ms) {
     /* Cada texto nuevo empieza quieto en su sitio. */
-    static char shown[96];static unsigned since;
+    static char shown[256];static unsigned since;
     if(strncmp(shown,text,sizeof(shown)-1)){snprintf(shown,sizeof(shown),"%s",text);since=ms;}
     const int w=pix_width(text,TPAK_MSG_FONT,1);
     int off=0;
@@ -711,7 +741,7 @@ static const char* tpak_message(const TpakView* v,char* out,size_t size) {
 }
 /* ps2_tpak_menu_3ds.c redibuja cada cuadro mientras el mensaje se desplaza. */
 static bool tpak_message_scrolls(const TpakView* v) {
-    char buf[96];
+    char buf[256];
     return tpak_text_scrolls(tpak_message(v,buf,sizeof(buf)),tpak_textbox_rect.w-28);
 }
 static void tpak_draw_bottom_main(const TpakView* v) {
@@ -720,7 +750,7 @@ static void tpak_draw_bottom_main(const TpakView* v) {
             v->focus==TPAK_ID_RESUME,v->resume_slide);
     tpak_draw_carousel(v);
     /* Sin botón: A o tocar el cartucho conecta y B retira (lo dice la barra). */
-    char prompt[96];
+    char prompt[256];
     tpak_draw_message(tpak_message(v,prompt,sizeof(prompt)),v->ms);
 }
 static void tpak_draw_bottom_options(const TpakView* v) {
@@ -761,7 +791,7 @@ static void tpak_draw_bottom_options(const TpakView* v) {
         }
     }
     /* La ayuda de la opción va en la pantalla superior; aquí, solo avisos. */
-    char msg[96];
+    char msg[256];
     tpak_draw_message(tpak_message(v,msg,sizeof(msg)),v->ms);
 }
 static const char* const pg_weekdays[7]={"SUNDAY","MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY"};
@@ -783,7 +813,7 @@ static void pix_text_scaled(bool top,float x,int y,const char* s,uint32_t color,
             for(int k=0;k<4;++k) {
                 const int cu=iu+(k&1),cv=iv+(k>>1);
                 if(cu<0||cv<0||cu>=(int)g->width||cv>=(int)g->height)continue;
-                a+=pix_font_bitmap[g->offset+cv*g->width+cu]*((k&1)?fu:1.0f-fu)*((k>>1)?fv:1.0f-fv);
+                a+=pix_bits(g)[g->offset+cv*g->width+cu]*((k&1)?fu:1.0f-fu)*((k>>1)?fv:1.0f-fv);
             }
             if(a>=1.0f)ui_blend_pixel(top,ox+i,gy+j,color,a>=254.5f?255u:(unsigned)(a+0.5f));
         }
@@ -949,6 +979,7 @@ static void tpak_draw_top_logo(void) {
 static const char* tpak_greeting(int hour) {
     hour%=24;
     if(hour<6)return "Zzz...";
+    if(tpak_ui_lang==TPAK_UI_JA)return hour<11?"おはよう！":hour<18?"こんにちは！":"こんばんは！";
     if(tpak_ui_lang==TPAK_UI_ES)return hour<12?"¡Buenos días!":hour<20?"¡Buenas tardes!":"¡Buenas noches!";
     if(tpak_ui_lang==TPAK_UI_IT)return hour<13?"Buongiorno!":hour<18?"Buon pomeriggio!":"Buonasera!";
     if(tpak_ui_lang==TPAK_UI_FR)return hour<18?"Bonjour !":"Bonsoir !";

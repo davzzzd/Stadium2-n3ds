@@ -1,286 +1,196 @@
 # Funciones sin símbolo en el ELF (static de libultra y stubs), generado por find_code_gaps.py
 [[input.manual_funcs]]
-name = "gap_80004FF4"
+name = "gap_8000B5C0"
 section = ".text"
-vram = 0x80004FF4
-size = 0x8
-[[input.manual_funcs]]
-name = "gap_8000B6A0"
-section = ".text"
-vram = 0x8000B6A0
+vram = 0x8000B5C0
 size = 0x10
 [[input.manual_funcs]]
-name = "gap_8000B6B0"
+name = "gap_8000B5D0"
 section = ".text"
-vram = 0x8000B6B0
+vram = 0x8000B5D0
 size = 0xC
 [[input.manual_funcs]]
-name = "gap_80074130"
+name = "gap_80075A10"
 section = ".text"
-vram = 0x80074130
+vram = 0x80075A10
 size = 0x10C
 [[input.manual_funcs]]
-name = "gap_80076520"
+name = "gap_80077E00"
 section = ".text"
-vram = 0x80076520
+vram = 0x80077E00
 size = 0x78
 [[input.manual_funcs]]
-name = "gap_800765B0"
+name = "gap_80077E90"
 section = ".text"
-vram = 0x800765B0
+vram = 0x80077E90
 size = 0x4C
 [[input.manual_funcs]]
-name = "gap_800765FC"
+name = "gap_80077EDC"
 section = ".text"
-vram = 0x800765FC
+vram = 0x80077EDC
 size = 0x1F4
 [[input.manual_funcs]]
-name = "gap_80076AEC"
+name = "gap_800783CC"
 section = ".text"
-vram = 0x80076AEC
+vram = 0x800783CC
 size = 0x1F4
 [[input.manual_funcs]]
-name = "gap_800774B0"
+name = "gap_80078D90"
 section = ".text"
-vram = 0x800774B0
+vram = 0x80078D90
 size = 0xC8
 [[input.manual_funcs]]
-name = "gap_80077FB0"
+name = "gap_80079890"
 section = ".text"
-vram = 0x80077FB0
+vram = 0x80079890
 size = 0x58
 [[input.manual_funcs]]
-name = "gap_80078008"
+name = "gap_800798E8"
 section = ".text"
-vram = 0x80078008
+vram = 0x800798E8
 size = 0x74
 [[input.manual_funcs]]
-name = "gap_8007807C"
+name = "gap_8007995C"
 section = ".text"
-vram = 0x8007807C
+vram = 0x8007995C
 size = 0x6C
 [[input.manual_funcs]]
-name = "gap_800780E8"
+name = "gap_800799C8"
 section = ".text"
-vram = 0x800780E8
+vram = 0x800799C8
 size = 0xD0
 [[input.manual_funcs]]
-name = "gap_800793F0"
+name = "gap_8007ACD0"
 section = ".text"
-vram = 0x800793F0
+vram = 0x8007ACD0
 size = 0xEC
 [[input.manual_funcs]]
-name = "gap_80079C14"
+name = "gap_8007B4F4"
 section = ".text"
-vram = 0x80079C14
+vram = 0x8007B4F4
 size = 0xAC
 [[input.manual_funcs]]
-name = "gap_8007A040"
+name = "gap_8007B920"
 section = ".text"
-vram = 0x8007A040
+vram = 0x8007B920
 size = 0x8C
 [[input.manual_funcs]]
-name = "gap_8007B618"
+name = "gap_8007CEF8"
 section = ".text"
-vram = 0x8007B618
+vram = 0x8007CEF8
 size = 0x690
 [[input.manual_funcs]]
-name = "gap_8007BE88"
+name = "gap_8007D768"
 section = ".text"
-vram = 0x8007BE88
+vram = 0x8007D768
 size = 0x24
 [[input.manual_funcs]]
-name = "gap_8007C460"
+name = "gap_8007DD40"
 section = ".text"
-vram = 0x8007C460
+vram = 0x8007DD40
 size = 0x4C
 [[input.manual_funcs]]
-name = "gap_8007C4AC"
+name = "gap_8007DD8C"
 section = ".text"
-vram = 0x8007C4AC
+vram = 0x8007DD8C
 size = 0x1F4
 [[input.manual_funcs]]
-name = "gap_8007DFB0"
+name = "gap_8007F890"
 section = ".text"
-vram = 0x8007DFB0
+vram = 0x8007F890
 size = 0x1E4
 [[input.manual_funcs]]
-name = "gap_8007E194"
+name = "gap_8007FA74"
 section = ".text"
-vram = 0x8007E194
+vram = 0x8007FA74
 size = 0x12C
 [[input.manual_funcs]]
-name = "gap_8007E9C0"
+name = "gap_80080F60"
 section = ".text"
-vram = 0x8007E9C0
-size = 0x15C
-[[input.manual_funcs]]
-name = "gap_8007EB1C"
-section = ".text"
-vram = 0x8007EB1C
+vram = 0x80080F60
 size = 0xC
 [[input.manual_funcs]]
-name = "gap_8007F680"
+name = "gap_80081104"
 section = ".text"
-vram = 0x8007F680
-size = 0xC
-[[input.manual_funcs]]
-name = "gap_8007F824"
-section = ".text"
-vram = 0x8007F824
+vram = 0x80081104
 size = 0x3C
 [[input.manual_funcs]]
-name = "gap_800810F0"
+name = "gap_800829D0"
 section = ".text"
-vram = 0x800810F0
+vram = 0x800829D0
 size = 0xAC
 [[input.manual_funcs]]
-name = "gap_8008119C"
+name = "gap_80082A7C"
 section = ".text"
-vram = 0x8008119C
+vram = 0x80082A7C
 size = 0xE8
 [[input.manual_funcs]]
-name = "gap_800817D4"
+name = "gap_800830B4"
 section = ".text"
-vram = 0x800817D4
+vram = 0x800830B4
 size = 0x94
 [[input.manual_funcs]]
-name = "gap_8008196C"
+name = "gap_8008324C"
 section = ".text"
-vram = 0x8008196C
+vram = 0x8008324C
 size = 0xBC
 [[input.manual_funcs]]
-name = "gap_80081AF0"
+name = "gap_800833D0"
 section = ".text"
-vram = 0x80081AF0
+vram = 0x800833D0
 size = 0xDC
 [[input.manual_funcs]]
-name = "gap_80081C20"
+name = "gap_80083500"
 section = ".text"
-vram = 0x80081C20
+vram = 0x80083500
 size = 0x84
 [[input.manual_funcs]]
-name = "gap_80081CA4"
+name = "gap_80083584"
 section = ".text"
-vram = 0x80081CA4
+vram = 0x80083584
 size = 0x94
 [[input.manual_funcs]]
-name = "gap_80081D38"
+name = "gap_80083618"
 section = ".text"
-vram = 0x80081D38
+vram = 0x80083618
 size = 0xA8
 [[input.manual_funcs]]
-name = "gap_80081DE0"
+name = "gap_800836C0"
 section = ".text"
-vram = 0x80081DE0
+vram = 0x800836C0
 size = 0xA8
 [[input.manual_funcs]]
-name = "gap_800822A0"
+name = "gap_80083B80"
 section = ".text"
-vram = 0x800822A0
+vram = 0x80083B80
 size = 0x64
 [[input.manual_funcs]]
-name = "gap_80083850"
+name = "gap_80085130"
 section = ".text"
-vram = 0x80083850
+vram = 0x80085130
 size = 0x7C
 [[input.manual_funcs]]
-name = "gap_800838CC"
+name = "gap_800851AC"
 section = ".text"
-vram = 0x800838CC
+vram = 0x800851AC
 size = 0x20
 [[input.manual_funcs]]
-name = "gap_800838EC"
+name = "gap_800851CC"
 section = ".text"
-vram = 0x800838EC
+vram = 0x800851CC
 size = 0x10
 [[input.manual_funcs]]
-name = "gap_800838FC"
+name = "gap_800851DC"
 section = ".text"
-vram = 0x800838FC
+vram = 0x800851DC
 size = 0xC
 [[input.manual_funcs]]
-name = "gap_80083908"
+name = "gap_800851E8"
 section = ".text"
-vram = 0x80083908
+vram = 0x800851E8
 size = 0x5C8
 [[input.manual_funcs]]
-name = "gap_800845A0"
+name = "gap_80085E80"
 section = ".text"
-vram = 0x800845A0
+vram = 0x80085E80
 size = 0x18C
-[[input.manual_funcs]]
-name = "gap_82000DE0"
-section = ".fragment16"
-vram = 0x82000DE0
-size = 0x8
-[[input.manual_funcs]]
-name = "gap_82B07AB4"
-section = ".fragment24"
-vram = 0x82B07AB4
-size = 0x8
-[[input.manual_funcs]]
-name = "gap_867086E4"
-section = ".fragment55"
-vram = 0x867086E4
-size = 0x8
-[[input.manual_funcs]]
-name = "gap_86709128"
-section = ".fragment55"
-vram = 0x86709128
-size = 0x8
-[[input.manual_funcs]]
-name = "gap_869054CC"
-section = ".fragment59"
-vram = 0x869054CC
-size = 0x8
-[[input.manual_funcs]]
-name = "gap_86905804"
-section = ".fragment59"
-vram = 0x86905804
-size = 0x8
-[[input.manual_funcs]]
-name = "gap_86A06E0C"
-section = ".fragment60"
-vram = 0x86A06E0C
-size = 0x8
-[[input.manual_funcs]]
-name = "gap_86B08CEC"
-section = ".fragment61"
-vram = 0x86B08CEC
-size = 0x8
-[[input.manual_funcs]]
-name = "gap_86B08E08"
-section = ".fragment61"
-vram = 0x86B08E08
-size = 0x8
-[[input.manual_funcs]]
-name = "gap_86B08F18"
-section = ".fragment61"
-vram = 0x86B08F18
-size = 0x8
-[[input.manual_funcs]]
-name = "gap_86B09378"
-section = ".fragment61"
-vram = 0x86B09378
-size = 0x8
-[[input.manual_funcs]]
-name = "gap_86B09478"
-section = ".fragment61"
-vram = 0x86B09478
-size = 0x8
-[[input.manual_funcs]]
-name = "gap_82902634"
-section = ".fragment67"
-vram = 0x82902634
-size = 0x8
-[[input.manual_funcs]]
-name = "gap_8411F718"
-section = ".fragment79"
-vram = 0x8411F718
-size = 0x8
-[[input.manual_funcs]]
-name = "gap_8FC01FBC"
-section = ".fragment84"
-vram = 0x8FC01FBC
-size = 0x8

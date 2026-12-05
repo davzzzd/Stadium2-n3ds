@@ -523,7 +523,7 @@ static void gbnative_host(uint8_t *ram, const char *dir) {
      * en su byte, como si estuviera desbloqueada y elegida. */
     if (getenv("PS2FULL_GBT_SPEED")) {
         const uint32_t base = ps2full_section_base(276);
-        if (base) ram[((base + 0x2FC5Au) & 0x7fffffu) ^ 3u] = (uint8_t)atoi(getenv("PS2FULL_GBT_SPEED"));
+        if (base) ram[((base + 0x2F9A8u /* JP (USA 0x2FC5A) */) & 0x7fffffu) ^ 3u] = (uint8_t)atoi(getenv("PS2FULL_GBT_SPEED"));
     }
     ps2_gbn_set_speed(ps2_gbtower_speed());
     printf("[gbnative] velocidad de la torre: %u\n", ps2_gbtower_speed());
@@ -562,7 +562,7 @@ int main(int argc, char **argv) {
 #endif
         return result;
     }
-    const char *path = argc > 1 ? argv[1] : "Pokemon Stadium 2 (USA).z64";
+    const char *path = argc > 1 ? argv[1] : "Pocket Monsters Stadium GS (J).z64";
     uint32_t frames = argc > 2 ? (uint32_t)strtoul(argv[2], NULL, 0) : 300;
     if (argc > 3) shot_dir = argv[3];
     parse_input(getenv("PS2FULL_INPUT"));

@@ -1,4 +1,4 @@
-# Generado por tools/build_gbtower_ucode.py: microcódigo del GB Tower de Stadium 2 (+0x2C270).
+# Generado por tools/build_gbtower_ucode.py: microcódigo del GB Tower de Stadium 2 (+0x2BFA0).
 text_offset = 0
 text_size = 0xA10
 text_address = 0x04001000

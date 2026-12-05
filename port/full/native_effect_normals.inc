@@ -6,15 +6,15 @@ static bool native_effect_normals_callback(uint8_t*r,recomp_context*c){
     int count=native_frontend_signed(r,descriptor+4),triangles=native_frontend_signed(r,descriptor+6);
     if(count<0||count>64||triangles>1024)return false;
     uint32_t geometry=native_resource_resolve(r,native_word(r,descriptor+8)),mapping=native_resource_resolve(r,native_word(r,descriptor+20));
-    unsigned ntri=(unsigned)std::max(0,triangles);uint32_t scratch=native_word(r,0x80128c70);
+    unsigned ntri=(unsigned)std::max(0,triangles);uint32_t scratch=native_word(r,0x8012a2b0);
     unsigned point_bytes=80*(unsigned)count,scratch_bytes=16*(unsigned)count;
     auto read=[&](uint32_t at,unsigned bytes){return native_scene_span(at&~3u,(at&3)+bytes)&&!(at&1)&&
         !native_camera_overlap(at,bytes,stack,0x240)&&!native_camera_overlap(at,bytes,scratch,scratch_bytes)&&
         !native_camera_overlap(at,bytes,points,point_bytes);};
     if(count&&(!native_effect_model_output(r,c,points,point_bytes)||!native_effect_model_output(r,c,scratch,scratch_bytes)||
        native_camera_overlap(points,point_bytes,stack,0x240)||native_camera_overlap(scratch,scratch_bytes,stack,0x240)||
-       native_camera_overlap(points,point_bytes,scratch,scratch_bytes)||native_camera_overlap(points,point_bytes,0x80128c70,4)||
-       native_camera_overlap(scratch,scratch_bytes,0x80128c70,4)||!read(descriptor,32)))return false;
+       native_camera_overlap(points,point_bytes,scratch,scratch_bytes)||native_camera_overlap(points,point_bytes,0x8012a2b0,4)||
+       native_camera_overlap(scratch,scratch_bytes,0x8012a2b0,4)||!read(descriptor,32)))return false;
     if(ntri&&(!count||!read(geometry,ntri*6)||!read(mapping,(unsigned)count*2)))return false;
     NativeEffectNormalsInput input={};input.count=(unsigned)count;input.triangles=ntri;
     for(unsigned i=0;i<input.count;i++){

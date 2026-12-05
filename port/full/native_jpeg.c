@@ -1,5 +1,5 @@
-/* Decodificación Huffman de un bloque 8x8 de los fondos JPEG (func_8000BEB8,
- * con func_8000C054 y func_8000C190 dentro), en C.
+/* Decodificación Huffman de un bloque 8x8 de los fondos JPEG (func_8000BDD8,
+ * con func_8000BF74 y func_8000C0B0 dentro), en C.
  *
  * Los fondos JPEG de los menús pasan por aquí en el hilo del juego: 300
  * bloques al entrar en la TORRE GB. Recompilado, cada bit pasaba por los
@@ -8,22 +8,22 @@
  * vaciaba (un corte al entrar en el menú). tests/jpeg_host.c lo compara con
  * el código recompilado: misma memoria y mismo v0.
  *
- * Estado del lector de bits (globales del juego): D_800D1210 puntero a los
- * datos, D_800D1214 posición, D_800D1218 bits ya usados del acumulador
- * (byte), D_800D1219 «el último byte fue 0xFF» (el 0x00 que le sigue se
- * salta) y D_800D121C el acumulador de 32 bits.
+ * Estado del lector de bits (globales del juego): D_800D2970 puntero a los
+ * datos, D_800D2974 posición, D_800D2978 bits ya usados del acumulador
+ * (byte), D_800D2979 «el último byte fue 0xFF» (el 0x00 que le sigue se
+ * salta) y D_800D297C el acumulador de 32 bits.
  *
  * Tabla Huffman (a0/a1 del bloque): bytes [0,16) índice del primer valor de
  * cada longitud, u16 [0x10,0x30) primer código, u16 [0x30,0x50) último código
  * (0xFFFF: ninguno) y en 0x50 el puntero a los valores. */
 #include "recomp.h"
 
-enum { BITS_PTR = 0x800D1210u, BITS_POS = 0x800D1214u, BITS_USED = 0x800D1218u,
-       BITS_FF = 0x800D1219u, BITS_ACC = 0x800D121Cu };
+enum { BITS_PTR = 0x800D2970u, BITS_POS = 0x800D2974u, BITS_USED = 0x800D2978u,
+       BITS_FF = 0x800D2979u, BITS_ACC = 0x800D297Cu };
 
 typedef struct { uint32_t data, pos, acc; uint8_t used, ff; } JpegBits;
 
-/* func_8000C190: n bits (n < 32) del acumulador, cargando antes los bytes
+/* func_8000C0B0: n bits (n < 32) del acumulador, cargando antes los bytes
  * enteros ya consumidos. */
 static inline uint32_t jpeg_bits(uint8_t *rdram, JpegBits *b, unsigned n) {
     for (unsigned whole = b->used >> 3; whole; --whole) {
@@ -38,7 +38,7 @@ static inline uint32_t jpeg_bits(uint8_t *rdram, JpegBits *b, unsigned n) {
     return v & 0xFFFFu;
 }
 
-/* func_8000C054: un símbolo (run << 4 | size) y su valor. 1 si ningún código
+/* func_8000BF74: un símbolo (run << 4 | size) y su valor. 1 si ningún código
  * de 1-16 bits es válido. */
 static inline int jpeg_symbol(uint8_t *rdram, JpegBits *b, uint32_t table, int16_t *value, int8_t *run) {
     const uint32_t code = jpeg_bits(rdram, b, 16);
@@ -68,8 +68,8 @@ static inline void jpeg_coef(uint8_t *rdram, uint32_t block, int8_t k, int16_t v
     MEM_H(0, block + (uint32_t)((int32_t)k * 2)) = v;
 }
 
-RECOMP_FUNC void func_8000BEB8(uint8_t *rdram, recomp_context *ctx) {
-    PS2_PROF_FN(0x8000BEB8u);
+RECOMP_FUNC void func_8000BDD8(uint8_t *rdram, recomp_context *ctx) {
+    PS2_PROF_FN(0x8000BDD8u);
     const uint32_t dc_table = (uint32_t)ctx->r4, ac_table = (uint32_t)ctx->r5;
     const uint32_t block = (uint32_t)ctx->r6, predictor = (uint32_t)ctx->r7;
     JpegBits b = { (uint32_t)MEM_W(0, BITS_PTR), (uint32_t)MEM_W(0, BITS_POS), (uint32_t)MEM_W(0, BITS_ACC),

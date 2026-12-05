@@ -10,7 +10,7 @@ Uso: python port/tools/build_audio_ucode.py"""
 import pathlib, struct, subprocess
 
 root = pathlib.Path(__file__).resolve().parents[2]
-rom = (root / 'Pokemon Stadium 2 (USA).z64').read_bytes()
+rom = ((root / 'Pocket Monsters Stadium GS (J).z64')).read_bytes()
 out_dir = root / 'port' / 'recomp'
 gen_dir = root / 'port' / 'full' / 'audio'
 gen_dir.mkdir(exist_ok=True)
@@ -20,7 +20,7 @@ def rom_of(vram):  # sección residente: 0x80000400 en ROM 0x1000
     return vram - 0x80000400 + 0x1000
 
 
-TEXT, DATA, DATA_SIZE = 0x80000460, 0x80086EF0, 0x2E0   # OSTask.ucode / ucode_data
+TEXT, DATA, DATA_SIZE = 0x80000460, 0x800887D0, 0x2E0   # OSTask.ucode / ucode_data
 text = rom[rom_of(TEXT):rom_of(TEXT) + 0x1000]
 data = rom[rom_of(DATA):rom_of(DATA) + DATA_SIZE]
 (out_dir / 'aspmain-s2.bin').write_bytes(text)

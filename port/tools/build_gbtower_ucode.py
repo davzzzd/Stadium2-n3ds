@@ -10,7 +10,7 @@ Uso: python port/tools/build_gbtower_ucode.py"""
 import pathlib, re, subprocess
 
 root = pathlib.Path(__file__).resolve().parents[2]
-rom = (root / 'Pokemon Stadium 2 (USA).z64').read_bytes()
+rom = ((root / 'Pocket Monsters Stadium GS (J).z64')).read_bytes()
 out_dir = root / 'port' / 'recomp'
 gen_dir = root / 'port' / 'full' / 'gbtower'
 gen_dir.mkdir(exist_ok=True)
@@ -251,8 +251,8 @@ def native_loops(text, name):
     return text, n
 
 
-MODULE = 0x15877A0
-UCODES = [(0x2C270, 0xA10), (0x2CD40, 0xB30), (0x2D930, 0xA60)]  # (+offset en el módulo, tamaño)
+MODULE = 0x14B5130   # JP (USA 0x15877A0)
+UCODES = [(0x2BFA0, 0xA10), (0x2CA70, 0xB30), (0x2D660, 0xA60)]  # JP: USA -0x2D0  # (+offset en el módulo, tamaño)
 for offset, size in UCODES:
     text = rom[MODULE + offset:MODULE + offset + size]
     assert text[:8] == bytes.fromhex('401A6000C800207C'), (hex(offset), text[:8].hex())

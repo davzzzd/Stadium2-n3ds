@@ -1,4 +1,4 @@
-/* Descompresor Yay0 del juego (func_8000B6C0), en C.
+/* Descompresor Yay0 del juego (func_8000B5E0), en C.
  *
  * Las cargas de pantalla (minijuegos, menús) descomprimen sus gráficos con
  * él: recompilado, cada byte pasaba por las escrituras de registros de
@@ -67,8 +67,8 @@ static bool yay0_fast(uint8_t *rdram, recomp_context *ctx) {
 }
 #undef YB
 
-RECOMP_FUNC void func_8000B6C0(uint8_t *rdram, recomp_context *ctx) {
-    PS2_PROF_FN(0x8000B6C0u);
+RECOMP_FUNC void func_8000B5E0(uint8_t *rdram, recomp_context *ctx) {
+    PS2_PROF_FN(0x8000B5E0u);
     {   /* psr_gfx_on_garbage: quién pisó una lista de dibujo. */
         const uint32_t src = (uint32_t)ctx->r4;
         if ((src & 0x1fffffffu) < PS2_RDRAM_BYTES - 8u) {

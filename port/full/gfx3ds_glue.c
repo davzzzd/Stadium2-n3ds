@@ -11,7 +11,7 @@
 #include <time.h>
 #include "ps2full.h"
 
-#define DIR "sdmc:/3ds/PokemonStadium2/"
+#define DIR "sdmc:/3ds/PokemonStadium2JP/"   /* versión japonesa: carpeta propia */
 volatile bool g_psr_running = true;
 
 uint8_t *psr_rdram(void) { return ps2full_ram(); }

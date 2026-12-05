@@ -121,7 +121,7 @@ uint32_t find_guest_sram(const uint8_t *m, uint32_t state, const uint8_t *cart, 
     }
     return 0;
 }
-/* Velocidad de la torre (ps2_gbn_set_speed): como ella en 0x8150898C, cada
+/* Velocidad de la torre (ps2_gbn_set_speed): como ella en 0x81508740, cada
  * vuelta corre 1 cuadro a velocidad normal; con Doduo, 1 y 2 alternos (x1,5);
  * con Dodrio, 1, 2 y 4 (x2,33). El sonido se acelera igual: cada muestra de
  * salida es la media de 64 muestras de Gambatte por la velocidad (96 y 149),
@@ -542,7 +542,7 @@ extern "C" void ps2_gbn_drop(void) {
  * es, baja la barra (~32 cuadros) y pasa al estado 0. Con la CPU en pausa la
  * porción de cuadro en curso aún puede guardar su PC tras la primera llamada:
  * cada llamada aparta el que haya si no es 0x0100. */
-enum { GBT_STATE_VAR = 0x2FC54, GBT_STATE_LOADING = 6, GBT_PC = 0x53F4 };
+enum { GBT_STATE_VAR = 0x2F994 /* JP (USA 0x2FC54) */, GBT_STATE_LOADING = 6, GBT_PC = 0x53F4 };
 extern "C" bool ps2_gbn_tower_hold(uint8_t *rdram, bool finish_loading) {
     ps2_gbt_cpu_paused = true;
     const uint32_t st = ps2_gbtower_state(), base = ps2full_section_base(276);

@@ -6,18 +6,18 @@ static uint64_t native_render_fade_draws,native_render_wipes,native_render_wipe_
 static uint64_t native_render_clears[4];
 static bool native_render_area(uint8_t *r,uint32_t pointer,unsigned bytes) {
     if(!native_scene_span(pointer,bytes))return false;
-    uint32_t cursor=native_word(r,0x800d0510);
+    uint32_t cursor=native_word(r,0x800d1c70);
     return !native_camera_overlap(pointer,bytes,cursor,512)&&
            !native_camera_overlap(pointer,bytes,0x800d0500,0x50);
 }
-static bool native_render_room(uint8_t *r,unsigned bytes,uint32_t cursor_pointer=0x800d0510) {
+static bool native_render_room(uint8_t *r,unsigned bytes,uint32_t cursor_pointer=0x800d1c70) {
     if(!native_scene_span(cursor_pointer,4))return false;
     uint32_t cursor=native_word(r,cursor_pointer);
     return !(cursor&7)&&native_scene_span(cursor,bytes)&&
            !native_camera_overlap(cursor,bytes,cursor_pointer,4)&&
            !native_camera_overlap(cursor,bytes,0x800d0500,0x50);
 }
-static void native_render_publish(uint8_t *r,const NativeRenderPlan *plan,uint32_t cursor_pointer=0x800d0510) {
+static void native_render_publish(uint8_t *r,const NativeRenderPlan *plan,uint32_t cursor_pointer=0x800d1c70) {
     if(!native_render_room(r,plan->count*8,cursor_pointer))ps2full_fail("Native render output",native_word(r,cursor_pointer));
     uint32_t cursor=native_word(r,cursor_pointer);
     for(unsigned i=0;i<plan->count;i++){
@@ -31,25 +31,25 @@ static bool native_render_close(uint8_t *r,recomp_context *c) {
     if(!native_frontend_half(r,settings)){++native_render_closures;return true;}
     if(!native_render_area(r,settings,2)||!native_render_area(r,ortho,4)||!native_render_room(r,64))return false;
     NativeRenderPlan plan;gpr ra=c->r31;
-    native_render_overlay_begin(native_word(r,ortho),0x80094890,&plan);native_render_publish(r,&plan);
+    native_render_overlay_begin(native_word(r,ortho),0x80096170,&plan);native_render_publish(r,&plan);
     unsigned mode=native_frontend_half(r,settings);
     c->r4=(int32_t)settings;c->r5=(int32_t)ortho;
-    native_invoke(r,c,mode>=1&&mode<=3?func_80039700:func_80039D20,mode>=1&&mode<=3?0x8003a264:0x8003a278);
+    native_invoke(r,c,mode>=1&&mode<=3?func_80039600:func_80039C20,mode>=1&&mode<=3?0x8003a164:0x8003a178);
     native_render_overlay_end(&plan);native_render_publish(r,&plan);
     c->r31=ra;++native_render_closures;return true;
 }
 static bool native_render_clip(uint8_t *r,recomp_context *c) {
-    if(!native_word(r,0x80087220)){++native_render_scissors;return true;}
+    if(!native_word(r,0x80088B00)){++native_render_scissors;return true;}
     uint32_t cursor=(uint32_t)c->r4;if(!native_render_room(r,16,cursor))return false;
-    NativeRenderClip clip={(int16_t)native_frontend_signed(r,0x800d0530),(int16_t)native_frontend_signed(r,0x800d0532),
-        (int16_t)native_frontend_signed(r,0x800d0534),(int16_t)native_frontend_signed(r,0x800d0536)};
+    NativeRenderClip clip={(int16_t)native_frontend_signed(r,0x800d1c90),(int16_t)native_frontend_signed(r,0x800d1c92),
+        (int16_t)native_frontend_signed(r,0x800d1c94),(int16_t)native_frontend_signed(r,0x800d1c96)};
     NativeRenderPlan plan;native_render_scissor(&clip,&plan);native_render_publish(r,&plan,cursor);
     ++native_render_scissors;return true;
 }
 static bool native_render_fade_vertices(uint8_t *r,recomp_context *c) {
-    uint32_t settings=(uint32_t)c->r4,ortho=(uint32_t)c->r5,top=native_word(r,0x800d0520);
+    uint32_t settings=(uint32_t)c->r4,ortho=(uint32_t)c->r5,top=native_word(r,0x800d1c80);
     if(!native_render_area(r,settings,12)||!native_render_area(r,ortho,20)||
-       !native_scene_span(top-64,64)||(top&7)||top-64<native_word(r,0x800d0510))return false;
+       !native_scene_span(top-64,64)||(top&7)||top-64<native_word(r,0x800d1c70))return false;
     if(native_camera_overlap(top-64,64,settings,12)||native_camera_overlap(top-64,64,ortho,20)||
        native_camera_overlap(top-64,64,0x800d0500,0x50))return false;
     NativeFade fade={};fade.mode=(uint16_t)native_frontend_half(r,settings);fade.duration=(uint16_t)native_frontend_half(r,settings+8);
@@ -57,7 +57,7 @@ static bool native_render_fade_vertices(uint8_t *r,recomp_context *c) {
     for(unsigned i=0;i<3;i++)fade.rgb[i]=r[((settings+4+i)&0x7fffff)^3];
     float bounds[4];std::memcpy(bounds,r+((ortho+4)&0x7fffff),16);NativeEffectVertex vertices[4];
     if(!native_render_fade(&fade,bounds,vertices))return false;
-    gpr ra=c->r31;c->r4=64;native_invoke(r,c,func_80006DEC,0x80039490);uint32_t target=(uint32_t)c->r2;
+    gpr ra=c->r31;c->r4=64;native_invoke(r,c,func_80006D0C,0x80039390);uint32_t target=(uint32_t)c->r2;
     if(target!=top-64)ps2full_fail("Native fade allocation",target);
     for(unsigned i=0;i<4;i++){
         uint32_t at=target+16*i;const auto &v=vertices[i];
@@ -76,11 +76,11 @@ static void native_render_vertices(uint8_t *r,uint32_t target,const NativeEffect
     }
 }
 static bool native_render_wipe_vertices(uint8_t *r,recomp_context *c){
-    uint32_t settings=(uint32_t)c->r4,top=native_word(r,0x800d0520);
+    uint32_t settings=(uint32_t)c->r4,top=native_word(r,0x800d1c80);
     if(!native_render_area(r,settings,32)||!native_scene_span(top-128,128)||(top&7)||
-       top-128<native_word(r,0x800d0510)||native_camera_overlap(settings,32,top-128,128)||
+       top-128<native_word(r,0x800d1c70)||native_camera_overlap(settings,32,top-128,128)||
        native_camera_overlap(top-128,128,0x800d0500,0x50)||
-       native_camera_overlap(top-128,128,0x80087e50,8192))return false;
+       native_camera_overlap(top-128,128,0x80089730,8192))return false;
     NativeWipe input={};input.fade.mode=(uint16_t)native_frontend_half(r,settings);
     input.fade.duration=(uint16_t)native_frontend_half(r,settings+8);input.fade.elapsed=(uint16_t)native_frontend_half(r,settings+10);
     for(unsigned i=0;i<3;i++)input.fade.rgb[i]=r[((settings+4+i)&0x7fffff)^3];
@@ -93,19 +93,19 @@ static bool native_render_wipe_vertices(uint8_t *r,recomp_context *c){
     NativeEffectVertex vertices[8];
     if(!native_render_wipe(&input,(const float*)(r+0x87e50),(const float*)(r+0x88e50),vertices))return false;
     gpr ra=c->r31,saved[7]={c->r16,c->r17,c->r18,c->r19,c->r20,c->r21,c->r22};
-    c->r4=128;native_invoke(r,c,func_80006DEC,0x80039928);uint32_t target=(uint32_t)c->r2;
+    c->r4=128;native_invoke(r,c,func_80006D0C,0x80039828);uint32_t target=(uint32_t)c->r2;
     if(target!=top-128)ps2full_fail("Native wipe allocation",target);
     native_render_vertices(r,target,vertices,8);native_camera_half(r,settings+24,input.angle+input.angle_step);
     c->r2=(int32_t)target;c->r31=ra;c->r16=saved[0];c->r17=saved[1];c->r18=saved[2];c->r19=saved[3];c->r20=saved[4];c->r21=saved[5];c->r22=saved[6];
     ++native_render_wipes;return true;
 }
 static bool native_render_shape(uint8_t *r,recomp_context *c,bool wipe){
-    uint32_t settings=(uint32_t)c->r4,top=native_word(r,0x800d0520);unsigned bytes=wipe?128:64;
+    uint32_t settings=(uint32_t)c->r4,top=native_word(r,0x800d1c80);unsigned bytes=wipe?128:64;
     if(!native_render_area(r,settings,wipe?32:12))return false;
     NativeRenderPlan plan;
     if(wipe)native_render_wipe_draw(top-bytes,native_word(r,settings+28),native_frontend_half(r,settings+2),&plan);
     else native_render_fade_draw(top-bytes,&plan);
-    uint32_t cursor=native_word(r,0x800d0510);
+    uint32_t cursor=native_word(r,0x800d1c70);
     if(!native_render_room(r,plan.count*8)||top<cursor||top-cursor<bytes+plan.count*8)return false;
     gpr ra=c->r31,s0=c->r16;
     // Vertex admission completes before allocation/publication. A failed
@@ -126,7 +126,7 @@ static bool native_render_target(uint8_t *r,uint32_t at,NativeRenderTarget *out)
     out->width=(uint16_t)native_frontend_half(r,at+4);out->image=native_word(r,at+8);return true;
 }
 static bool native_render_clear_plan(uint8_t *r,bool depth,int32_t x,int32_t y,int32_t w,int32_t h,unsigned fill,NativeRenderPlan *plan){
-    uint32_t target=native_word(r,0x80087220);NativeRenderTarget color={},z={};
+    uint32_t target=native_word(r,0x80088B00);NativeRenderTarget color={},z={};
     if(!target)return native_render_clear(nullptr,nullptr,depth,x,y,w,h,(uint16_t)fill,plan);
     if(!native_render_area(r,target,16))return false;
     uint32_t depth_target=native_word(r,target+12);
@@ -140,15 +140,15 @@ static bool native_render_clear_call(uint8_t *r,recomp_context *c,bool depth){
     if(!native_render_clear_plan(r,depth,(int32_t)c->r5,(int32_t)c->r6,(int32_t)c->r7,(int32_t)native_word(r,sp+16),depth?0:native_frontend_half(r,sp+22),&plan)||
        (plan.count&&!native_render_room(r,plan.count*8,cursor)))return false;
     if(plan.count){
-        uint32_t at=native_word(r,cursor),color=native_word(r,0x80087220),z=color?native_word(r,color+12):0;unsigned bytes=plan.count*8;
-        if(native_camera_overlap(at,bytes,0x80087220,4)||native_camera_overlap(at,bytes,color,16)||
+        uint32_t at=native_word(r,cursor),color=native_word(r,0x80088B00),z=color?native_word(r,color+12):0;unsigned bytes=plan.count*8;
+        if(native_camera_overlap(at,bytes,0x80088B00,4)||native_camera_overlap(at,bytes,color,16)||
            (z&&native_camera_overlap(at,bytes,z,12))||native_camera_overlap(at,bytes,sp+16,depth?4:8))return false;
     }
     if(plan.count){native_render_publish(r,&plan,cursor);c->r2=(int32_t)native_word(r,cursor);}
     ++native_render_clears[depth?1:0];return true;
 }
 static bool native_render_clear_node(uint8_t *r,recomp_context *c,bool depth){
-    uint32_t node=(uint32_t)c->r4,camera=native_word(r,0x80094908);
+    uint32_t node=(uint32_t)c->r4,camera=native_word(r,0x800961E8);
     if(!native_render_area(r,camera,36)||(!depth&&!native_render_area(r,node,28)))return false;
     NativeRenderPlan plan;
     if(!native_render_clear_plan(r,depth,native_frontend_signed(r,camera+28),native_frontend_signed(r,camera+30),

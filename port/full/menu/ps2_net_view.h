@@ -67,7 +67,7 @@ static bool tpak_room_joinable(const TpakRoom* r) { return r&&!r->full&&!r->othe
 
 typedef struct { char key; const char* label; int x,w; } TpakHint;
 static int tpak_hint_parse(const char* spec,TpakHint* out,int max,int cx,int* total) {
-    static char buf[96]; snprintf(buf,sizeof(buf),"%s",spec);
+    static char buf[256]; snprintf(buf,sizeof(buf),"%s",spec);
     int n=0,w=0;
     for(char* p=strtok(buf,"|");p&&n<max;p=strtok(NULL,"|")) {
         out[n].key=p[0]; out[n].label=p+2;
@@ -258,7 +258,7 @@ static const char* tpak_room_why_not(const TpakRoom* r,char* out,size_t size) {
  * mitad; y dónde va, ya subida (siempre del mismo tamaño). También para el
  * táctil: tocar fuera la cierra. */
 static const char* tpak_room_card_why(const TpakRoom* sel,char no1[64],char no2[64]) {
-    char why[48]; const char* no=tpak_room_why_not(sel,why,sizeof(why));
+    char why[160]; const char* no=tpak_room_why_not(sel,why,sizeof(why));
     no1[0]=no2[0]=0;
     if(no) {
         const char* t=tpak_tr(no);
@@ -609,7 +609,7 @@ static void tpak_net_draw_create(const TpakView* v) {
      * el tipo no la usa, y con los dígitos al lado cuando hay una puesta. */
     {
         const TpakRect r=tpak_create_row(TPAK_CREATE_PASS);
-        char t[32];
+        char t[64];
         if(priv&&v->net_has_password)snprintf(t,sizeof(t),tpak_tr("PASSWORD  %s"),v->net_pass&&v->net_pass[0]?v->net_pass:"****");
         else snprintf(t,sizeof(t),"PASSWORD");
         pix_text(false,r.x+r.w/2,r.y+(r.h-pix_caps(0)+1)/2-1,t,priv?PG_TOP_DIM:0x5a5a5a,0,1,1);
@@ -652,7 +652,7 @@ static void tpak_net_draw_direct(const TpakView* v) {
 /* El invitado conectando: los pasos, cada uno con su marca. */
 static void tpak_net_draw_joining(const TpakView* v) {
     pg_rbox(false,8,24,304,132,12,PG_BODY);
-    char second[48];
+    char second[160];
     if(v->net_kind==TPAK_KIND_ROOM_JOIN)snprintf(second,sizeof(second),tpak_tr("Joining %s"),v->net_room_active);
     else snprintf(second,sizeof(second),tpak_tr("Connecting to %s"),v->net_address);
     const char* steps[3]={"Loading the game",second,"Waiting for host"};
@@ -693,7 +693,7 @@ static void tpak_net_draw_lobby(const TpakView* v) {
         const int ty=rr.y+(rr.h-pix_caps(1))/2-1;
         pix_clip_x0=rr.x+46;pix_clip_x1=rr.x+rr.w-34-8-PS2_TICK_SIZE-6;
         /* Quien falta: "Waiting" con sus puntos, que van apareciendo. */
-        char wait[24]; snprintf(wait,sizeof(wait),tpak_tr("Waiting%.*s"),(int)((v->ms/TPAK_DOTS_MS)%4u),"...");
+        char wait[64]; snprintf(wait,sizeof(wait),tpak_tr("Waiting%.*s"),(int)((v->ms/TPAK_DOTS_MS)%4u),"...");
         /* Entrando (invitado): el anfitrión, "Connecting..." hasta estar en la sala. */
         if(joining&&!me&&v->join_step<2)snprintf(wait,sizeof(wait),"%s",tpak_tr("Connecting..."));
         pix_text(false,rr.x+48,ty,present?name:wait,present?PG_TEXT:PG_TEXT_DIM,1,1,0);
@@ -805,7 +805,7 @@ static void tpak_net_top_rooms(const TpakView* v) {
  * pasarla), esperar a un jugador y compartir las partidas. */
 static void tpak_net_top_lobby(const TpakView* v) {
     const TpakRect c=tpak_top_window("NETPLAY");
-    char second[64];
+    char second[160];
     const bool host=v->me_host;
     if(v->net_kind==TPAK_KIND_ROOM_JOIN)snprintf(second,sizeof(second),tpak_tr("Joining %s"),v->net_room_active);
     else if(v->net_kind==TPAK_KIND_DIRECT_JOIN)snprintf(second,sizeof(second),tpak_tr("Connecting to %s"),v->net_address);

@@ -7,6 +7,8 @@
 | `port/full/librecomp/rsp.hpp` | N64ModernRuntime (fork de mstan) | GPL-3.0 |
 | `port/full/librecomp/rsp_vu.hpp`, `rsp_vu_impl.hpp` | ares | ISC |
 | `port/full/menu/ps2_pixel_font.h` | Press Start 2P (CodeMan38) | SIL OFL 1.1 |
+| `port/full/menu/ps2_menu_font_ja.h` | glifos de Noto Sans JP (Google, Adobe); licencia en `port/full/menu/NotoSansJP-OFL.txt` | SIL OFL 1.1 |
+| `port/vendor/pokestadiumgs/*` | parches propios sobre pret/pokestadiumgs (fragmentos JP) | como el original |
 | `port/vendor/N64Recomp/recomp.h`, `LICENSE` | N64Recomp (fork de mstan) | MIT |
 | `port/vendor/N64Recomp/patches/*` | parches propios sobre N64Recomp | MIT, como el original |
 | `port/full/menu/psr_tpak_font.h` | Comic Helvetic (Alexander Pravdin) | libre |

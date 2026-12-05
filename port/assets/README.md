@@ -26,6 +26,8 @@ Para el 3DSX y el CIA (`make_cia.py`, `make_loading_anim.ps1`, `make_banner_art.
   (o directamente `assets/3ds/loading_anim.bin`).
 
 Sí se incluyen, con licencia libre: Press Start 2P (`ps2_pixel_font.h`, OFL 1.1),
+los glifos japoneses de Noto Sans JP (`ps2_menu_font_ja.h`, OFL 1.1; se regeneran con
+`prepare_menu_font_ja.ps1` y `menu_ja.py`),
 Comic Helvetic (`psr_tpak_font.h`) y los iconos de `port/tools/tab_icons` y
 `port/tools/net_icons`.
 

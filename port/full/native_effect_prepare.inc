@@ -12,7 +12,7 @@ static bool native_effect_prepare_callback(uint8_t*r,recomp_context*c){
     uint32_t vertices=native_resource_resolve(r,native_word(r,descriptor+24)),ids=native_resource_resolve(r,native_word(r,descriptor+16));
     uint32_t adjacency=native_resource_resolve(r,native_word(r,descriptor+12));
     if(!native_effect_model_output(r,c,points,bytes)||native_camera_overlap(points,bytes,stack,0x240)||
-       native_camera_overlap(points,bytes,0x8009dfc0,0x1244)||
+       native_camera_overlap(points,bytes,0x8009f7a0,0x1244)||
        !native_effect_initial_input(r,c,descriptor,32,points,bytes)||
        !native_effect_initial_input(r,c,vertices,16*count,points,bytes)||
        !native_effect_initial_input(r,c,ids,2*count,points,bytes))return false;
@@ -21,8 +21,8 @@ static bool native_effect_prepare_callback(uint8_t*r,recomp_context*c){
     NativeEffectFlamePoint result[64];uint16_t groups[64];unsigned cursor=0;
     for(unsigned i=0;i<count;i++){
         int id=native_frontend_signed(r,ids+2*i);if(id<0||id>=258)return false;
-        groups[i]=native_frontend_half(r,0x8009dfc0+2*id);if(groups[i]>=16)return false;
-        int category=native_effect_initial_category(r,id),bone=category==4?native_frontend_signed(r,0x8009ebd8+2*id):0;
+        groups[i]=native_frontend_half(r,0x8009f7a0+2*id);if(groups[i]>=16)return false;
+        int category=native_effect_initial_category(r,id),bone=category==4?native_frontend_signed(r,0x800a03b8+2*id):0;
         if(bone<0||bone>=64)return false;
         uint32_t matrix=world+64*(unsigned)bone;if(!native_effect_initial_input(r,c,matrix,64,points,bytes))return false;
         NativeEffectSeedPoint seed={};uint32_t at=vertices+16*i;float value[16];std::memcpy(value,r+(matrix&0x7fffff),64);

@@ -12,7 +12,7 @@ static bool native_effect_surface_read(NativeEffectSurface &s,uint32_t at,unsign
     if(!bytes||bytes>0x800000||(at&(alignment-1))||(at&0xff800000u)!=0x80000000u||
        (at&0x7fffffu)>0x800000u-bytes||s.input_count>=128||
        native_camera_overlap(at,bytes,s.cursor,512)||native_camera_overlap(at,bytes,0x800d0500,0x50)||
-       native_camera_overlap(at,bytes,0x80124d60,0x16c0)||
+       native_camera_overlap(at,bytes,0x80126460,0x16c0)||
        native_camera_overlap(at,bytes,(uint32_t)s.cpu->r29-0x400,0x480))return false;
     s.inputs[s.input_count++]={at,bytes};return true;
 }
@@ -27,7 +27,7 @@ static uint32_t native_effect_surface_rgba(const uint8_t *v){return (uint32_t)v[
 static bool native_effect_surface_clock(NativeEffectSurface &s,uint32_t dynamic,uint32_t *out){
     uint8_t *r=s.ram;int code=native_frontend_signed(r,dynamic),mode=native_frontend_signed(r,dynamic+2);
     if(!mode){
-        uint32_t at=code==2?0x80128c38:code==3?0x80128c34:code==4?0x80128c30:0x80128c00;
+        uint32_t at=code==2?0x8012a278:code==3?0x8012a274:code==4?0x8012a270:0x8012a240;
         if(!native_effect_surface_read(s,at,4))return false;*out=native_word(r,at);return true;
     }
     if(!native_word(r,s.actor+0x44)){*out=0;return true;}
@@ -165,12 +165,12 @@ static bool native_effect_surface_primary(NativeEffectSurface &s,uint32_t materi
 }
 static bool native_effect_surface_heap(NativeEffectSurface &s){
     if(!s.scratch_count)return true;
-    uint8_t *r=s.ram;uint32_t pool=native_word(r,0x800ccdf0);unsigned source_inputs=s.input_count;
+    uint8_t *r=s.ram;uint32_t pool=native_word(r,0x800ce550);unsigned source_inputs=s.input_count;
     if(!native_effect_surface_read(s,pool,40))return false;
     /* Keep the original callback for contended allocators. The admitted
      * service calls must not wake another game thread between reservations. */
     uint32_t message=native_word(r,pool+24);
-    if(native_word(r,pool+4)!=0x800a0110||native_word(r,pool+8)!=0x800a0110||
+    if(native_word(r,pool+4)!=0x800a1950||native_word(r,pool+8)!=0x800a1950||
        native_word(r,pool+12)!=1||native_word(r,pool+16)||native_word(r,pool+20)!=1||
        !native_effect_surface_read(s,message,4))return false;
     for(unsigned i=0;i<source_inputs;i++)if(native_camera_overlap(message,4,s.inputs[i].at,s.inputs[i].bytes))return false;
@@ -181,7 +181,7 @@ static bool native_effect_surface_heap(NativeEffectSurface &s){
         unsigned bytes=native_word(r,at+4);if(bytes<8||bytes>0x800000||(bytes&3)||!native_scene_span(at,bytes))return false;
         for(unsigned i=0;i<s.input_count;i++)if(native_camera_overlap(at,bytes,s.inputs[i].at,s.inputs[i].bytes))return false;
         if(native_camera_overlap(at,bytes,s.cursor,512)||native_camera_overlap(at,bytes,(uint32_t)s.cpu->r29-0x400,0x480)||
-           native_camera_overlap(at,bytes,0x800d0500,0x50)||native_camera_overlap(at,bytes,0x80124d60,0x16c0))return false;
+           native_camera_overlap(at,bytes,0x800d0500,0x50)||native_camera_overlap(at,bytes,0x80126460,0x16c0))return false;
         blocks[count++]={at,bytes};previous_end=at+bytes;at=native_word(r,at);
     }
     for(unsigned group=0;group<s.scratch_count;group++){
@@ -201,7 +201,7 @@ static void native_effect_surface_scratch(NativeEffectSurface &s){
     for(unsigned group=0;group<s.scratch_count;group++){
         const auto &v=s.scratch[group];uint32_t addresses[6];
         for(unsigned i=0;i<=v.channels;i++){
-            c->r4=v.allocation;native_invoke(r,c,func_800033B4,0x81000e78);
+            c->r4=v.allocation;native_invoke(r,c,func_80003398,0x81000e78);
             addresses[i]=(uint32_t)c->r2;
             if(!native_scene_span(addresses[i],v.allocation))ps2full_fail("Native surface scratch allocation",addresses[i]);
         }
@@ -209,17 +209,17 @@ static void native_effect_surface_scratch(NativeEffectSurface &s){
             r[((addresses[0]+i)&0x7fffff)^3]=v.times[i];
             for(unsigned j=0;j<v.channels;j++)r[((addresses[j+1]+i)&0x7fffff)^3]=v.values[j][i];
         }
-        for(unsigned i=0;i<=v.channels;i++){c->r4=(int32_t)addresses[i];native_invoke(r,c,func_800033DC,0x81001030);}
+        for(unsigned i=0;i<=v.channels;i++){c->r4=(int32_t)addresses[i];native_invoke(r,c,func_800033C0,0x81001030);}
     }
     c->r31=ra;
 }
 static bool native_effect_surface_callback(uint8_t *r,recomp_context *c){
     if((uint32_t)c->r4!=5){++native_effect_surface_calls;return true;}
-    NativeEffectSurface s={};s.ram=r;s.cpu=c;s.cursor=native_word(r,0x800d0510);s.actor=native_word(r,0x8009491c);
+    NativeEffectSurface s={};s.ram=r;s.cpu=c;s.cursor=native_word(r,0x800d1c70);s.actor=native_word(r,0x800961fc);
     uint32_t node=(uint32_t)c->r5;
     if(!native_scene_span(s.actor,32)||!native_scene_span(node,24))return false;
     if(r[((s.actor+28)&0x7fffff)^3]){c->r2=(int32_t)s.actor;++native_effect_surface_calls;return true;}
-    if(!native_render_room(r,512)||native_word(r,0x800d0520)<s.cursor+512||
+    if(!native_render_room(r,512)||native_word(r,0x800d1c80)<s.cursor+512||
        !native_effect_surface_read(s,node,24)||!native_effect_surface_read(s,s.actor,0xa8))return false;
     s.layer=r[((node+3)&0x7fffff)^3];uint32_t pair=native_word(r,node+20);
     if(!native_effect_surface_read(s,pair,8))return false;

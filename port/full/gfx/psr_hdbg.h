@@ -9,7 +9,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* func_8000484C(archive, file_number) returned `result` (guest thread). */
+/* func_8000482C(archive, file_number) returned `result` (guest thread). */
 void psr_hdbg_asset_loaded(uint8_t* rdram, uint32_t archive, uint32_t file_number, uint32_t result);
 
 /* Render thread. Nonzero tag when `source` (physical address a texture was

@@ -6,7 +6,7 @@ from rom_animation import Model,entry,unwrap
 root=pathlib.Path(__file__).resolve().parents[3]
 out=root/'port/build/native-battle'
 out.mkdir(parents=True,exist_ok=True)
-model=Model(unwrap(entry((root/'Pokemon Stadium 2 (USA).z64').read_bytes(),0x27ed000,1)))
+model=Model(unwrap(entry((root / 'Pocket Monsters Stadium GS (J).z64').read_bytes(),0x27ed000,1)))
 data=model.data
 dump=root/'port/build/gpubench/dumps/s11/dump-9969-0.bin'
 if not dump.exists() and (out/'native_bulbasaur.inc').exists():

@@ -19,8 +19,8 @@ import sys
 import wave
 import zlib
 
-TITLE = 'POKÉMON STADIUM 2'
-DESCRIPTION = 'POKÉMON STADIUM 2'
+TITLE = 'ポケモンスタジアム金銀'   # versión japonesa
+DESCRIPTION = 'Pocket Monsters Stadium: Kin Gin'   # versión japonesa (el título en kanji se queda)
 AUTHOR = 'dave_schobert'
 
 root = pathlib.Path(__file__).resolve().parents[2]

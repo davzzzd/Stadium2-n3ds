@@ -3,7 +3,7 @@
 static bool native_lighting_enabled=true;
 static uint64_t native_lighting_calls[4],native_lighting_fallbacks;
 static bool native_lighting_node(uint8_t *r,recomp_context *c,unsigned kind){
-    uint32_t node=(uint32_t)c->r4,view=native_word(r,0x80094910);
+    uint32_t node=(uint32_t)c->r4,view=native_word(r,0x800961F0);
     if(!native_scene_span(view,40))return false;
     if(kind==3){
         if(!native_render_area(r,node,32)||!native_render_area(r,view,36)||native_camera_overlap(node,32,view,36))return false;

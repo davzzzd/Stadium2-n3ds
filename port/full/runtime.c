@@ -176,7 +176,7 @@ static uint64_t gbt_ops[256], gbt_cb[256], gbt_total, gbt_pc[65536];
 static struct { uint32_t hook; uint64_t n; } gbt_hooks[64];
 static uint32_t gbt_link(uint32_t a) {
     uint32_t base = ps2full_section_base(276);
-    return base && a - base < 0x2E950u ? a - base + 0x81500000u : a;
+    return base && a - base < 0x2E690u /* JP: código del módulo (USA 0x2E950) */ ? a - base + 0x81500000u : a;
 }
 static void gbt_stats_report(void) {
     if (!gbt_total) return;
@@ -244,19 +244,19 @@ static void sp_publish_locked(uint32_t value, bool apply) {
 static void sp_sync(void) { sp_lock(); sp_publish_locked(0, false); sp_unlock(); }
 uint64_t ps2_gbt_sig3_tick;   /* GB Tower: cuándo subió SIG3 el microcódigo (gbtower_rsp.cpp) */
 bool ps2_gbt_hide_load;       /* recomp.h: sin el recuadro "Switch: Load Max / Load Little" (prepare_full.py) */
-bool ps2_gbt_cpu_paused;      /* recomp.h: la torre no corre su CPU GB (prepare_full.py, 0x81508490) */
+bool ps2_gbt_cpu_paused;      /* recomp.h: la torre no corre su CPU GB (prepare_full.py, 0x81508250) */
 void ps2_sp_status_write(uint32_t value) {
     if (value & 0x10000u && ps2full_ticks) ps2_gbt_sig3_tick = ps2full_ticks();   /* SET_SIG3 */
     sp_lock(); sp_publish_locked(value, true); sp_unlock();
 }
 
 /* GB Tower: su emulador copia el RTC MBC3 del cartucho al cargar y luego lo
- * avanza por cuadros emulados (0x8150665C: +0x53 por cuadro, un segundo cada
+ * avanza por cuadros emulados (0x8150660C: +0x53 por cuadro, un segundo cada
  * 0x1030), así que con el emulador lento o en el menú HOME se atrasa. El port
  * le vuelve a copiar el del cartucho, que va con la hora real. La estructura
  * del emulador la apunta un global del módulo 276 (+0x2EA30) y el RTC vivo
  * está en +0x5D65 (S, M, H, DL, DH: bit 0 día alto, 0x40 parado, 0x80 acarreo). */
-enum { GBT_SECTION = 276, GBT_STATE_PTR = 0x2EA30, GBT_RTC = 0x5D65 };
+enum { GBT_SECTION = 276, GBT_STATE_PTR = 0x2E770, GBT_RTC = 0x5D65 };   /* JP (USA 0x2EA30) */
 static uint32_t gbtower_rtc_address(void) {
     uint32_t base = ps2full_section_base(GBT_SECTION);
     if (!ram || !base) return 0;
@@ -284,15 +284,15 @@ uint32_t ps2_gbtower_state(void) {
 /* El menú del GB Tower (C arriba): 0 cerrado; abierto, la opción señalada,
  * 1 Continuar, 2 Salir, 3 Ayuda/Opciones. Un byte tras los datos del módulo,
  * hallado comparando la RDRAM con el menú cerrado y en cada opción. */
-enum { GBT_MENU = 0x2FC82 };
+enum { GBT_MENU = 0x2F9C4 };   /* JP (USA 0x2FC82) */
 unsigned ps2_gbtower_menu(void) {
     uint32_t base = ps2full_section_base(GBT_SECTION);
     return ram && base ? rb(base + GBT_MENU) : 0;
 }
 /* La velocidad elegida en la torre: 0 normal, 1 Torre Doduo, 2 Torre Dodrio
- * (se desbloquean en Stadium). La lee la torre en 0x8150898C para decidir
+ * (se desbloquean en Stadium). La lee la torre en 0x81508740 para decidir
  * cuántos cuadros de Game Boy corre en cada vuelta (estructura + 0x549A). */
-enum { GBT_SPEED = 0x2FC5A };
+enum { GBT_SPEED = 0x2F9A8 };   /* JP (USA 0x2FC5A) */
 unsigned ps2_gbtower_speed(void) {
     uint32_t base = ps2full_section_base(GBT_SECTION);
     const unsigned v = ram && base ? rb(base + GBT_SPEED) : 0;
@@ -359,11 +359,11 @@ void ps2_gbt_loop(void *p, uint32_t op, uint32_t pc0) {
     if (off) return;
 #endif
     if (t7 >= 0) return;
-    /* El hook de cada instrucción: o ninguno (lbu $t6; sll $at,$t6,3, 0x8150A830)
+    /* El hook de cada instrucción: o ninguno (lbu $t6; sll $at,$t6,3, 0x8150A560)
      * o uno de umbral (lbu $t6; addiu $t0,$t7,K; bltz $t0 → sigue sin evento),
      * que salta cuando $t7 + K >= 0. Cualquier otro no se pliega. $t8 puede
      * traer una dirección de enlace (copiada de un $ra): se pasa a la copia. */
-    if (hook - 0x81500000u < 0x2E950u) hook = hook - 0x81500000u + ps2full_section_base(GBT_SECTION);
+    if (hook - 0x81500000u < 0x2E690u /* JP: código del módulo (USA 0x2E950) */) hook = hook - 0x81500000u + ps2full_section_base(GBT_SECTION);
     if (hook - 0x80000000u > PS2_RDRAM_BYTES - 12u) return;
     uint32_t w1 = rd(hook + 4), w2 = rd(hook + 8);
     if (rd(hook) != 0x904E0000u) return;
@@ -398,7 +398,7 @@ void ps2_gbt_loop(void *p, uint32_t op, uint32_t pc0) {
 }
 
 /* Bucle de la CPU GB en C (fase 2 del núcleo nativo). El bucle MIPS
- * (0x8150A81C-A854) llama por cada instrucción al hook de $t8 y luego al
+ * (0x8150A54C-A854) llama por cada instrucción al hook de $t8 y luego al
  * manejador del opcode. Aquí, desde el punto A854 tras un manejador, se sigue
  * en C mientras el hook no tenga nada que hacer: se lee el opcode, se cargan
  * ciclos, longitud y manejador de la tabla del estado y se llama al manejador
@@ -412,7 +412,7 @@ static struct { uint32_t value; int kind; int32_t k; } gbt_hook = { 1, 0, 0 };  
 static void gbt_hook_decode(uint32_t value) {
     uint32_t h = value;
     gbt_hook.value = value; gbt_hook.kind = 0;
-    if (h - 0x81500000u < 0x2E950u) h = h - 0x81500000u + ps2full_section_base(GBT_SECTION);
+    if (h - 0x81500000u < 0x2E690u /* JP: código del módulo (USA 0x2E950) */) h = h - 0x81500000u + ps2full_section_base(GBT_SECTION);
     if (h - 0x80000000u > PS2_RDRAM_BYTES - 12u || rd(h) != 0x904E0000u) return;
     uint32_t w1 = rd(h + 4), w2 = rd(h + 8);
     if (w1 == 0x000E08C0u) gbt_hook.kind = 1;
@@ -449,7 +449,7 @@ static int gbt_run(uint8_t *rdram, recomp_context *ctx) {
         t7 += (int32_t)cycles;
         ctx->r2 = (gpr)(int32_t)v0; ctx->r14 = (gpr)op; ctx->r1 = (gpr)(int32_t)at; ctx->r31 = (gpr)(int32_t)ra;
         ctx->r8 = (gpr)cycles; ctx->r9 = (gpr)len; ctx->r15 = (gpr)t7;
-        ctx->r3 = (gpr)(int32_t)0x8150A854u; ctx->r22 = (gpr)(int32_t)(s6 + len);
+        ctx->r3 = (gpr)(int32_t)0x8150A584u; ctx->r22 = (gpr)(int32_t)(s6 + len);
 #ifndef __3DS__
         PS2_GBT_STAT(ctx);
 #endif
@@ -458,7 +458,7 @@ static int gbt_run(uint8_t *rdram, recomp_context *ctx) {
 #ifndef __3DS__
         uint64_t th = ps2_gbt_stats_on > 0 ? gbt_now() : 0;
 #endif
-        ctx->host_return_target = 0x8150A854u; ps2_gbt_depth++;
+        ctx->host_return_target = 0x8150A584u; ps2_gbt_depth++;
         LOOKUP_FUNC(ra)(rdram, ctx);
         /* Muchos manejadores acaban saltando en cola a rutinas comunes (push,
          * escritura por página, E/S, subtabla CB): se ejecutan aquí igual que
@@ -466,13 +466,13 @@ static int gbt_run(uint8_t *rdram, recomp_context *ctx) {
         while (ctx->tailcall_pending) {
             uint32_t target = ctx->tailcall_target, rel = target - 0x81500000u;
             recomp_func_t *fn = ctx->tailcall_func;
-            if (rel >= 0x2E950u) rel = target - ps2full_section_base(GBT_SECTION);
+            if (rel >= 0x2E690u /* JP: código del módulo (USA 0x2E950) */) rel = target - ps2full_section_base(GBT_SECTION);
             if (rel == 0xA854u || (rel == 0xA81Cu && (int32_t)U32(ctx->r15) < 0)) { ctx->tailcall_pending = 0; ctx->tailcall_target = 0; ctx->tailcall_func = NULL; break; }
             if (!fn && !target) break;
             /* Fuera del módulo (p. ej. `jr $ra` al llamante del emulador al
              * acabar la porción): sigue pendiente y lo resuelven los marcos
              * de fuera, como desde el sitio de llamada MIPS. */
-            if (!fn && rel >= 0x2E950u) { ps2_gbt_tail_return = target; break; }
+            if (!fn && rel >= 0x2E690u /* JP: código del módulo (USA 0x2E950) */) { ps2_gbt_tail_return = target; break; }
             ctx->tailcall_pending = 0; ctx->tailcall_target = 0; ctx->tailcall_func = NULL;
             (fn ? fn : LOOKUP_FUNC(target))(rdram, ctx);
         }
@@ -517,7 +517,7 @@ void *ps2_mem_io(uint32_t o, unsigned width) {
         return &ai_regs[(a >> 2) & 7];
     }
     /* Marca para el perfil: el emulador del GB Tower espera SIG3 leyendo
-     * SP_STATUS en un bucle (0x8150B728). */
+     * SP_STATUS en un bucle (0x8150B458). */
     if (width == 4 && a == 0x04040010u) { sp_sync(); PS2_PROF_FN(0xA4040010u); return &sp_word; }
     if (a >= 0x10000000u && a < 0x10000000u + PS2_ROM_SIZE) {
         uint8_t b[4] = {0};
@@ -552,7 +552,7 @@ void ps2full_fail(const char *stage, uint32_t detail) {
             /* Palabras de la pila que parecen direcciones de código: retornos guardados. */
             for (uint32_t o = 0; o < 0x400 && ((sp + o) & 0x7fffffu) < PS2_RDRAM_BYTES; o += 4) {
                 uint32_t w = *(uint32_t *)(ram + ((sp + o) & 0x7fffffu));
-                if (w >= 0x80000400u && w < 0x800a7e80u)
+                if (w >= 0x80000400u && w < 0x800a95e0u)
                     fprintf(stderr, " +%X:%08X", o, w);
             }
             fprintf(stderr, "\n");
@@ -952,7 +952,7 @@ void ultramodern_scheduler_tick_vram(uint32_t pc) {
     maybe_preempt();
 }
 /* GB Tower: al acabar cada cuadro, su emulador espera SIG3 del microcódigo
- * leyendo SP_STATUS en un bucle (0x8150B728). La tarea la lanza otro hilo
+ * leyendo SP_STATUS en un bucle (0x8150B458). La tarea la lanza otro hilo
  * cuando llega su evento, así que girar solo hace avanzar el reloj virtual
  * a base de checkpoints: se trata como el bucle Idle y se salta al siguiente
  * evento (prepare_full.py lo pone en lugar del checkpoint de ese bucle). */
@@ -1233,7 +1233,7 @@ HLE(osSpTaskStartGo) {
                     .dl = rd(a + 48), .dl_size = rd(a + 52), .frame = status.retraces};
     if (task.type == 1) status.gfx_tasks++; else if (task.type == 2) status.audio_tasks++; else status.other_tasks++;
     TRACE("osSpTaskStartGo %08X tipo %u ucode %08X arranque %X planificador A14 %08X A18 %08X A1C %08X A20 %08X A24 %08X",
-          a, task.type, task.ucode, rd(a + 12), rd(0x800CDA34u), rd(0x800CDA38u), rd(0x800CDA3Cu), rd(0x800CDA40u), rd(0x800CDA44u));
+          a, task.type, task.ucode, rd(a + 12), rd(0x800CF194u), rd(0x800CF198u), rd(0x800CF19Cu), rd(0x800CF1A0u), rd(0x800CF1A4u));
     if (trace && task.ucode == 0) {
         TRACE("  OSTask %08X %08X %08X %08X %08X %08X %08X %08X %08X %08X %08X %08X %08X %08X %08X %08X",
               rd(a), rd(a+4), rd(a+8), rd(a+12), rd(a+16), rd(a+20), rd(a+24), rd(a+28), rd(a+32), rd(a+36), rd(a+40), rd(a+44), rd(a+48), rd(a+52), rd(a+56), rd(a+60));

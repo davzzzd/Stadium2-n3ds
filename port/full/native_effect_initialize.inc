@@ -12,7 +12,7 @@ static bool native_effect_initialize_callback(uint8_t*r,recomp_context*c){
         if(read_count==80||(at&(half?1u:3u))||!native_scene_span(at&~3u,(at&3)+bytes)||native_camera_overlap(at,bytes,stack,0x340))return false;
         reads[read_count++]={at,bytes};return true;
     };
-    if(!native_scene_span(state,64)||!read(descriptor,32)||!read(0x800a5960,4)||!read(0x800a5990,12))return false;
+    if(!native_scene_span(state,64)||!read(descriptor,32)||!read(0x800a71d0,4)||!read(0x800a7200,12))return false;
     NativeEffectConnectionsInput in={};in.count=native_frontend_half(r,descriptor+4);if(in.count>64)return false;
     uint32_t header[8];for(unsigned i=0;i<8;i++)header[i]=native_word(r,descriptor+4*i);
     uint32_t vertices=native_resource_resolve(r,header[6]),ids=native_resource_resolve(r,header[4]);
@@ -27,9 +27,9 @@ static bool native_effect_initialize_callback(uint8_t*r,recomp_context*c){
     unsigned cursor=0;
     for(unsigned i=0;i<in.count;i++){
         int id=native_frontend_signed(r,ids+2*i);if(id<0||id>=258)return false;
-        groups[i]=native_frontend_half(r,0x8009dfc0+2*id);if(groups[i]>=16)return false;
-        in.group[i]=(int16_t)groups[i];in.weight[i]=(int16_t)std::max(0,native_frontend_signed(r,0x8009e1c4+2*id));
-        int category=native_effect_initial_category(r,id),bone=category==4?native_frontend_signed(r,0x8009ebd8+2*id):0;
+        groups[i]=native_frontend_half(r,0x8009f7a0+2*id);if(groups[i]>=16)return false;
+        in.group[i]=(int16_t)groups[i];in.weight[i]=(int16_t)std::max(0,native_frontend_signed(r,0x8009f9a4+2*id));
+        int category=native_effect_initial_category(r,id),bone=category==4?native_frontend_signed(r,0x800a03b8+2*id):0;
         if(bone<0||bone>=64)return false;
         uint32_t matrix=world+64*(unsigned)bone;if(!read(matrix,64))return false;
         in.category[i]=(int16_t)category;in.mapping[i]=(int16_t)native_frontend_signed(r,mapping+2*i);
@@ -55,16 +55,16 @@ static bool native_effect_initialize_callback(uint8_t*r,recomp_context*c){
     NativeEffectConnectionsOutput connections;if(!native_effect_connections(&in,&connections))return false;
     unsigned bytes=64+80*std::max(in.count,connections.count+1);
     if(!native_effect_model_output(r,c,state,bytes)||native_camera_overlap(state,bytes,stack,0x340)||
-       native_camera_overlap(state,bytes,0x8009dfc0,0x1244)||native_camera_overlap(state,bytes,0x800a5960,0x3c)||
-       native_camera_overlap(state,bytes,0x80129038,64)||native_camera_overlap(state,bytes,0x80128c70,4))return false;
+       native_camera_overlap(state,bytes,0x8009f7a0,0x1244)||native_camera_overlap(state,bytes,0x800a71d0,0x3c)||
+       native_camera_overlap(state,bytes,0x8012A678,64)||native_camera_overlap(state,bytes,0x8012a2b0,4))return false;
     for(unsigned i=0;i<read_count;i++){
         const auto &v=reads[i];
-        if(native_camera_overlap(v.at,v.bytes,0x80129038,64)||native_camera_overlap(v.at,v.bytes,0x80128c70,4)||
+        if(native_camera_overlap(v.at,v.bytes,0x8012A678,64)||native_camera_overlap(v.at,v.bytes,0x8012a2b0,4)||
            (native_camera_overlap(v.at,v.bytes,state,bytes)&&!(v.at==descriptor&&descriptor==state+8&&v.bytes==32)))return false;
     }
     /* Publication begins only after both planners and every alias check pass. */
-    native_write(r,0x80128c70,controller);
-    for(unsigned i=0;i<16;i++)native_write(r,0x80129038+4*i,fixed[i]);
+    native_write(r,0x8012a2b0,controller);
+    for(unsigned i=0;i<16;i++)native_write(r,0x8012A678+4*i,fixed[i]);
     for(unsigned i=0;i<8;i++)native_write(r,state+8+4*i,header[i]);
     native_camera_half(r,state,1);native_write(r,state+4,state+8);
     for(unsigned i=0;i<in.count;i++){

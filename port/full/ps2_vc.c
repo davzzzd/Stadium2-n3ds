@@ -48,6 +48,10 @@ void ps2_vc_set_game(uint64_t title, PsrGbGame game) {
 /* Oro, Plata y Cristal de la Consola Virtual: 0x172600 + 0x100 * (3 * idioma
  * + juego), idiomas en el orden de rom_language (el Oro español es 0x172F00). */
 static bool gsc_title(uint64_t title, bool *crystal) {
+    /* Versión japonesa: Oro 0x172300, Plata 0x172400, Cristal 0x172500. */
+    if (title >= UINT64_C(0x0004000000172300) && title <= UINT64_C(0x0004000000172500) && !(title & 0xff)) {
+        *crystal = title == UINT64_C(0x0004000000172500); return true;
+    }
     if (title >= UINT64_C(0x0004000000172600) && title <= UINT64_C(0x0004000000173400) && !(title & 0xff)) {
         *crystal = ((title - UINT64_C(0x0004000000172600)) >> 8) % 3 == 2; return true;
     }
@@ -109,14 +113,27 @@ static unsigned rom_language(const PsrGbInfo *rom) {
     }
     return language;
 }
+/* Versión japonesa: solo las VC japonesas. Rojo 0x170C00, Verde 0x170D00,
+ * Azul 0x170E00, Amarillo 0x170F00; Oro 0x172300, Plata 0x172400, Cristal 0x172500. */
+static PsrGbGame jp_vc_game(uint32_t low) {
+    switch (low) {
+    case 0x00170C00u: return PSR_GB_RED;  case 0x00170D00u: return PSR_GB_GREEN;
+    case 0x00170E00u: return PSR_GB_BLUE; case 0x00170F00u: return PSR_GB_YELLOW;
+    case 0x00172300u: return PSR_GB_GOLD; case 0x00172400u: return PSR_GB_SILVER;
+    case 0x00172500u: return PSR_GB_CRYSTAL;
+    default: return PSR_GB_UNKNOWN;
+    }
+}
+PsrGbGame ps2_vc_jp_game(uint64_t title) {
+    return (title >> 32) == 0x00040000u ? jp_vc_game((uint32_t)title) : PSR_GB_UNKNOWN;
+}
 bool ps2_vc_official(uint64_t title) {
-    if ((title >> 32) != 0x00040000u || (title & 0xff)) return false;
-    const uint32_t low = (uint32_t)title;
-    return (low >= 0x00172600u && low <= 0x00173400u) || (low >= 0x00171000u && low <= 0x00171e00u);
+    return ps2_vc_jp_game(title) != PSR_GB_UNKNOWN;
 }
 bool ps2_vc_rom_english(const PsrGbInfo *rom) { return rom_language(rom) == 0; }
 bool ps2_vc_matches_rom(uint64_t title, const PsrGbInfo *rom) {
     if (!ps2_vc_official(title) || !rom) return false;
+    return rom->destination == 0 && rom->game == ps2_vc_jp_game(title);
     uint32_t low = (uint32_t)title;
     if (low >= 0x00172600u) {
         static const PsrGbGame gsc[] = {PSR_GB_GOLD, PSR_GB_SILVER, PSR_GB_CRYSTAL};

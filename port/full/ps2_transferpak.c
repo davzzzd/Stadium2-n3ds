@@ -153,10 +153,6 @@ static bool whole_save(const uint8_t *ram) {
 }
 static bool gen2(PsrGbGame game) { return game >= PSR_GB_GOLD && game <= PSR_GB_CRYSTAL; }
 static bool cartridge_save_valid(const PsrGbInfo *info, const uint8_t *ram) {
-    /* Versión japonesa: las partidas japonesas guardan la suma de comprobación
-     * en otro sitio que las internacionales. El juego japonés la comprueba al
-     * leer el cartucho; el port no (una partida vacía también vale). */
-    (void)info; (void)ram; return true;
     if (!gen2(info->game)) return whole_save(ram);
     unsigned end = info->game == PSR_GB_CRYSTAL ? 0x2b83 : 0x2d69;
     unsigned check = info->game == PSR_GB_CRYSTAL ? 0x2d0d : 0x2d69;
@@ -285,14 +281,11 @@ static bool connect_image(unsigned index, const char *rom_path, const char *save
     if (ok) ok = info.header_checksum_ok &&
                  info.rom_size == (size_t)size;
     if (!ok) { message("TPAK %u: ROM incompleta o cabecera no valida", index+1); free(rom); return false; }
-    if ((info.game != PSR_GB_RED && info.game != PSR_GB_BLUE && info.game != PSR_GB_YELLOW &&
-         info.game != PSR_GB_GREEN && !gen2(info.game)) ||
-        /* Versión japonesa: solo cartuchos japoneses (destino 0x14A = 0); el
-         * formato de partida es el japonés. */
-        info.destination || info.ram_size != SAVE_BYTES ||
+    if ((info.game != PSR_GB_RED && info.game != PSR_GB_BLUE && info.game != PSR_GB_YELLOW && !gen2(info.game)) ||
+        !info.destination || info.ram_size != SAVE_BYTES ||
         (info.mbc != PSR_MBC3 && info.mbc != PSR_MBC5) || !info.battery ||
-        (gen2(info.game) && !info.rtc)) {
-        message("TPAK %u: cartucho no admitido (RGBY / Oro / Plata / Cristal japoneses)", index+1);
+        (gen2(info.game) && (!info.rtc || (info.game == PSR_GB_CRYSTAL && !info.gsc_language)))) {
+        message("TPAK %u: cartucho no admitido (RBY occidental / GSC ingles con RTC)", index+1);
         free(rom); return false;
     }
     /* Only VC callers supply an initial image. Keep its opaque suffix in the
@@ -313,25 +306,8 @@ static bool connect_image(unsigned index, const char *rom_path, const char *save
     else if (stat(save_path, &st) != 0) {
         /* Recover only if the canonical name is absent, as after interrupted
          * rotation. An existing invalid save requires explicit user repair. */
-        if (errno != ENOENT) ok = false;
-        else if (read_cart_save(bak, s)) { message("TPAK %u: recuperada copia %s", index+1, bak); s->pending = true; }
-        else {
-            /* Versión japonesa: sin partida, el cartucho empieza vacío (y con el
-             * reloj a cero en Oro/Plata/Cristal); se escribe al guardar. */
-            memset(ram, 0, SAVE_BYTES);
-            if (gen2(info.game)) {
-                uint8_t tail[48] = {0};
-                const uint64_t now = wall_seconds();
-                for (unsigned i = 0; i < 8; ++i) tail[40+i] = (uint8_t)(now >> (8*i));
-                ok = psr_gbcart_rtc_load(&s->cart, tail, sizeof tail, now);
-                s->rtc_bytes = 48;
-            }
-            /* La carpeta de partidas (gb/saves) puede no existir todavía. */
-            char dir[PATH_BYTES]; snprintf(dir, sizeof dir, "%s", save_path);
-            char *slash = strrchr(dir, '/');
-            if (slash) { *slash = 0; mkdir(dir, 0777); }
-            if (ok) message("TPAK %u: sin partida; cartucho vacio (se crea %s al guardar)", index+1, save_path);
-        }
+        if (errno != ENOENT || !read_cart_save(bak, s)) ok = false;
+        else { message("TPAK %u: recuperada copia %s", index+1, bak); s->pending = true; }
     } else ok = read_cart_save(save_path, s);
     if (!ok) {
         message("TPAK %u: partida/checksum invalido%s: %s", index+1,

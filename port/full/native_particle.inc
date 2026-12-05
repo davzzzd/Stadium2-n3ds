@@ -5,7 +5,7 @@ static uint64_t native_particle_matrix_calls[4],native_particle_matrix_fallbacks
 static uint64_t native_particle_material_calls,native_particle_material_fallbacks;
 static void native_particle_import_output(uint8_t *r,recomp_context *c,uint32_t output,unsigned bytes){
     if(auto *owner=native_state_owner(r,c)){
-        if(native_camera_overlap(output,bytes,0x80126460,0x16c0)||native_camera_overlap(output,bytes,0x800961b0,0xd4)||
+        if(native_camera_overlap(output,bytes,0x80124d60,0x16c0)||native_camera_overlap(output,bytes,0x800948d0,0xd4)||
            (owner->value.camera_valid&&native_camera_overlap(output,bytes,(uint32_t)owner->value.camera+0x64,64)))native_state_import(owner);
     }
 }
@@ -23,7 +23,7 @@ static bool native_particle_matrix(uint8_t *r,recomp_context *c,unsigned kind){
     else if(kind==1)ok=native_particle_facing(matrix,result);
     else if(kind==2)ok=native_particle_unrotate(matrix,result);
     else{
-        uint32_t camera=native_word(r,0x800961E8)+0x64;float value[16];
+        uint32_t camera=native_word(r,0x80094908)+0x64;float value[16];
         if(!native_scene_span(camera,64)||native_camera_overlap(camera,64,stack,stack_bytes))return false;
         std::memcpy(value,r+(camera&0x7fffff),64);ok=native_particle_camera(matrix,value,result);
     }
@@ -34,12 +34,12 @@ static bool native_particle_matrix(uint8_t *r,recomp_context *c,unsigned kind){
     ++native_particle_matrix_calls[kind];return true;
 }
 static bool native_particle_material_callback(uint8_t *r,recomp_context *c){
-    uint32_t output=(uint32_t)c->r4,actor=native_word(r,0x800961fc);
+    uint32_t output=(uint32_t)c->r4,actor=native_word(r,0x8009491c);
     if(!native_scene_span(output,24)||!native_scene_span(actor,32)||
-       native_camera_overlap(output,24,actor,32)||native_camera_overlap(output,24,0x800961E4,0x1c))return false;
+       native_camera_overlap(output,24,actor,32)||native_camera_overlap(output,24,0x80094904,0x1c))return false;
     NativeRenderPlan plan;
     if(!native_particle_material((int16_t)native_frontend_signed(r,actor+26),r[((actor+29)&0x7fffff)^3],
-                                native_frontend_half(r,0x800961E4),&plan))return false;
+                                native_frontend_half(r,0x80094904),&plan))return false;
     for(unsigned i=0;i<plan.count;i++){
         native_write(r,output+8*i,plan.command[i].first);native_write(r,output+8*i+4,plan.command[i].second);
     }

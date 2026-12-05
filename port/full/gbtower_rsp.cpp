@@ -3,7 +3,7 @@
  * o 0xA60, dice cuál) se ejecutan en cada tarea suya como haría el
  * RSP: ucode_data en DMEM, el OSTask en DMEM 0xFC0 y el código hasta su BREAK.
  * Antes de terminar sube SIG3 en SP_STATUS, que el emulador GB espera
- * (0x8150B45C) antes de volver a tocar sus entradas.
+ * (0x8150B72C) antes de volver a tocar sus entradas.
  *
  * Tiene su propia DMEM y tablas: el microcódigo de audio (audio_rsp.cpp) puede
  * estar ejecutándose a la vez en otro núcleo. */

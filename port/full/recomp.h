@@ -68,7 +68,7 @@ extern "C" bool ps2_gbt_hide_load;
 #else
 extern bool ps2_gbt_hide_load;
 #endif
-/* Espera de SIG3 del GB Tower (0x8150B458): ociosa, no un checkpoint (runtime.c). */
+/* Espera de SIG3 del GB Tower (0x8150B728): ociosa, no un checkpoint (runtime.c). */
 #ifdef __cplusplus
 extern "C" void ps2_gbt_spin_idle(uint32_t pc);
 #else

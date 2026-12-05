@@ -1982,10 +1982,10 @@ bool psr_gpu_init(void) {
             (unsigned long)__builtin_arm_get_fpscr());
     }
 #ifdef PS2_NATIVE_BATTLE
-    ps2_native_battle_init("sdmc:/3ds/PokemonStadium2JP/native-viewer");
+    ps2_native_battle_init("sdmc:/3ds/PokemonStadium2/native-viewer");
 #endif
     {
-        FILE* f=fopen("sdmc:/3ds/PokemonStadium2JP/prueba-640.txt","rb");
+        FILE* f=fopen("sdmc:/3ds/PokemonStadium2/prueba-640.txt","rb");
         if(f) { fclose(f); frame_hi_test=true; psr_log("!PICA 640x480 frame texture: test on the first 640x480 screens (prueba-640.txt)"); }
     }
     return true;
@@ -1995,7 +1995,7 @@ bool psr_gpu_init(void) {
  * the pre-battle team screen (module 59 before a battle, not after). */
 static bool stereo_blocked;
 void psr_gpu_set_stereo_blocked(bool blocked) { stereo_blocked=blocked; }
-/* Stadium 1's port read gCurrentGameState (0x80076F48); in Stadium 2 that
+/* Stadium 1's port read gCurrentGameState (0x80075668); in Stadium 2 that
  * address holds code, so no scene ever matched and the right eye was never
  * drawn. 3D
  * scenes are told by what is drawn instead: perspective triangles on a

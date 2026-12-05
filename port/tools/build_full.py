@@ -80,7 +80,7 @@ if not (full / 'gbtower' / 'gbTowerMainA60.cpp').exists():  # derivado de la ROM
 hashes = gen / 'fragment_hashes.inc'
 if not hashes.exists() or hashes.stat().st_mtime < (gen / 'recomp_overlays.inl').stat().st_mtime:
     subprocess.run([sys.executable, str(port / 'tools/gen_fragment_hashes.py'),
-                    str((root / 'Pocket Monsters Stadium GS (J).z64')), str(gen)], check=True)
+                    str(root / 'Pokemon Stadium 2 (USA).z64'), str(gen)], check=True)
 jobs = []
 for name in (gen / 'files.txt').read_text().split():
     if args.native_battle and gen_obj == obj and not args.gpr32 and not args.game_prof:

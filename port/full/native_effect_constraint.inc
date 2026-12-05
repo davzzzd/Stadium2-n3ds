@@ -22,7 +22,7 @@ static bool native_effect_constraint_callback(uint8_t*r,recomp_context*c,bool ve
     }
     if(!ended)return false;
     unsigned span=80*std::max(records,input.count);
-    if(!native_effect_model_output(r,c,points,span)||native_camera_overlap(points,span,0x800a7200,32))return false;
+    if(!native_effect_model_output(r,c,points,span)||native_camera_overlap(points,span,0x800a5990,32))return false;
     for(unsigned i=0;i<input.count;i++){
         uint32_t at=points+80*i;auto &p=input.point[i];
         std::memcpy(p.position,r+((at+32)&0x7fffff),12);std::memcpy(p.velocity,r+((at+44)&0x7fffff),12);

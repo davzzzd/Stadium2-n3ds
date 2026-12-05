@@ -58,7 +58,6 @@ static void logf_(const char *fmt, ...) {
 static int game_index(int game) {
     switch (game) {
     case PSR_GB_RED: return 0; case PSR_GB_BLUE: return 1; case PSR_GB_YELLOW: return 2;
-    case PSR_GB_GREEN: return 1;   /* versión japonesa: Verde va en el hueco de Azul */
     case PSR_GB_GOLD: return 3; case PSR_GB_SILVER: return 4; case PSR_GB_CRYSTAL: return 5;
     default: return -1;
     }
@@ -104,7 +103,7 @@ static bool s_ptmu, s_mcuhwc;  /* la batería de la consola en el reloj del men�
 static unsigned s_slot;
 static int s_selected[SLOTS] = {0, 0};
 static Ps2TpakInfo s_info[SLOTS];
-static char s_status[256];   /* japonés: 3 bytes por letra */
+static char s_status[64];
 static uint64_t s_status_until, s_status_on_show_ms, s_fade_started, s_press_until, s_last_draw;
 static int s_nav_focus = 1, s_option_focus, s_nav_direction, s_pressed_button;
 static uint64_t s_nav_repeat_at;
@@ -412,7 +411,6 @@ static bool read_header(const char *path, PsrGbInfo *info) {
  * occidentales y GSC ingleses (ps2_vc_matches_rom). */
 static int vc_official_game(uint64_t tid) {
     if (!ps2_vc_official(tid)) return -1;
-    return game_index(ps2_vc_jp_game(tid));   /* versión japonesa */
     const uint32_t low = (uint32_t)tid;
     return low >= 0x00172600u ? 3 + (int)(((low - 0x00172600u) >> 8) % 3u) : (int)(((low - 0x00171000u) >> 8) % 3u);
 }
@@ -823,8 +821,8 @@ static void connect_run(void) {
         /* gb/saves/<nombre>.sav para las ROM de la carpeta gb del port. */
         char save[512];
         if (!ps2_tpak_sd_save_path(roms[r].path, save, sizeof save)) continue;
-        /* Versión japonesa: sin .sav también conecta, con el cartucho vacío
-         * (ps2_transferpak.c crea la partida al guardar). */
+        struct stat st;
+        if (stat(save, &st)) continue;
         any_save = true;
         connected = ps2_tpak_connect(s_slot, roms[r].path, save);
     }
@@ -1261,7 +1259,7 @@ static bool net_keyboard(const char *hint, char *text, size_t size, int kind, bo
      * por si es un nombre). */
     if (kind != KB_TEXT) swkbdSetFeatures(&kb, SWKBD_FIXED_WIDTH);
     if (kind == KB_IP) swkbdSetNumpadKeys(&kb, '.', 0);
-    swkbdSetHintText(&kb, tpak_tr(hint));   /* versión japonesa: la pista traducida */
+    swkbdSetHintText(&kb, hint);
     char initial[72];   /* lo que ya había, recortado a lo que admite el teclado */
     snprintf(initial, sizeof initial, "%.*s", kind == KB_NAME ? KB_NAME_MAX : kind == KB_IP ? KB_IP_MAX : kind == KB_PORT ? 5 : kind == KB_SERVER ? KB_SERVER_MAX : kind == KB_PASSWORD ? 4 : (int)sizeof initial - 1, text);
     swkbdSetInitialText(&kb, initial);
@@ -2879,8 +2877,7 @@ static void draw_menu(void) {
         static int ui_language = -1;
         if (!s_lang_changing || ui_language < 0) ui_language = s_language;
         static const int ui_of[PS2_LANG_COUNT] = { TPAK_UI_EN, TPAK_UI_ES, TPAK_UI_FR, TPAK_UI_DE, TPAK_UI_IT };
-        tpak_ui_lang = TPAK_UI_JA;   /* versión japonesa: el menú siempre en japonés */
-        (void)ui_of;
+        tpak_ui_lang = ui_language >= 0 && ui_language < PS2_LANG_COUNT ? ui_of[ui_language] : TPAK_UI_EN;
         tpak_game_lang = ui_language;
     }
     if (s_fading && ui_fade_cached) { ui_present(menu_fade_alpha()); return; }
@@ -2960,7 +2957,7 @@ void ps2_menu_update(uint64_t now_ms) {
         if (!s_save_seen) { s_save_seq = seq; s_save_seen = true; }
         if (seq != s_save_seq) {
             s_save_seq = seq;
-            char text[256];
+            char text[96];
             if (kind == PS2_TPAK_SAVED_VC) snprintf(text, sizeof text, tpak_tr("Pak %u: saved to your VC game."), slot + 1);
             else if (kind == PS2_TPAK_SAVED_SD_CLOCK)
                 snprintf(text, sizeof text, tpak_tr("Pak %u: the game clock changed, so the save stays on the SD card, not your VC."), slot + 1);

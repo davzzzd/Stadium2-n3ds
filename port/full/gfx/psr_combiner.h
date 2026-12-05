@@ -561,30 +561,13 @@ static bool lerp_split_plan(const PsrDrawState* d) {
     channel(base,true,alpha[1],true,true,none_alpha,d);
     return stages_used<6u;
 }
-/* Un rectángulo sin textura en modo de 1/2 ciclos pasa por el combinador de
- * verdad en el RDP. Si este solo lee constantes (PRIM, ENV, 1, 0), el
- * resultado es el del combinador, no el color del vértice: los recuadros de
- * las respuestas del quiz japonés son (0,0,0,0x64) de PRIM, negro
- * translúcido, y salían con el ENV opaco (blanco, o negro el elegido). */
-static bool rect_combiner_constant(const PsrDrawState* d,unsigned cycle) {
-    unsigned rgb[2][4],alpha[2][4]; mux_fields(d,rgb,alpha);
-    const unsigned passes=cycle==1u?2u:1u;
-    for(unsigned i=0;i<passes;++i)
-        for(unsigned j=0;j<4u;++j) {
-            const Source c=source(rgb[i][j],j,false),a=source(alpha[i][j],j,true);
-            const unsigned ids[2]={c.id,a.id};
-            for(unsigned k=0;k<2u;++k)
-                if(ids[k]==TEX0||ids[k]==TEX1||ids[k]==SHADE||ids[k]==NOISE||ids[k]==LOD) return false;
-        }
-    return true;
-}
 static void combiner(const PsrDrawState* d,bool rect) {
     environment_in_shade=combiner_environment_in_shade(d,rect);
     compact_fog_plan=false;
     for(unsigned i=0;i<6;++i) C3D_TexEnvInit(C3D_GetTexEnv(i));
     stages_used=0; buffer_mask_rgb=buffer_mask_alpha=0;
     unsigned cycle=(d->other_h>>20)&3;
-    if(cycle>=2 || (rect&&!d->texture&&!rect_combiner_constant(d,cycle))) {
+    if(cycle>=2 || (rect&&!d->texture)) {
         C3D_TexEnvBufUpdate(C3D_Both,0);
         Source a={d->texture?TEX0:SHADE,false},z={ZERO,false};
         operation(0,false,GPU_REPLACE,a,z,z,d); a.alpha=true; operation(0,true,GPU_REPLACE,a,z,z,d); return;

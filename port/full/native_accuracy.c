@@ -1,24 +1,24 @@
 /* Precisión real en el cuadro de información del movimiento (cruceta en la
  * selección de ataque del combate).
  *
- * func_84143098 (motor de combate, sección 242) dibuja el cuadro: tipo, PP,
+ * func_8414327C (motor de combate, sección 242) dibuja el cuadro: tipo, PP,
  * potencia y precisión. Su argumento lleva el bando en +1 y en +4 el
  * desplazamiento de la ranura dentro del Pokémon activo (0x84195208[bando],
  * movimientos en +5). La precisión la lee de la tabla de movimientos con
- * func_80063844 y la muestra como precisión * 100 / 255, sin "%". Este
- * envoltorio de func_80063844, solo para esa llamada, devuelve la precisión
- * que usaría el chequeo de acierto del motor (func_841282B0) contra el rival
+ * func_80062DD4 y la muestra como precisión * 100 / 255, sin "%". Este
+ * envoltorio de func_80062DD4, solo para esa llamada, devuelve la precisión
+ * que usaría el chequeo de acierto del motor (func_841284A4) contra el rival
  * activo:
  *
- * - Golpe de un solo KO (efecto 0x26, func_8412A610): 0 si el atacante tiene
+ * - Golpe de un solo KO (efecto 0x26, func_8412A804): 0 si el atacante tiene
  *   menos nivel; si no, +2 por nivel de diferencia, hasta 255.
- * - Trueno (func_84130630): 255 con lluvia, 128 con sol.
+ * - Trueno (func_84130824): 255 con lluvia, 128 con sol.
  * - Comer Sueños (efecto 8) contra un rival despierto: 0.
  * - Sustituto del rival contra drenadoras (efecto 3) o Comer Sueños: 0.
  * - Fijar Blanco/Telépata sobre el rival (salvo Terremoto, Fisura o Magnitud
  *   contra un rival en el aire), Trueno con lluvia, Ataque X, movimientos que
  *   no fallan (efecto 0x11) y el indicador 0x84187020: 255.
- * - Etapas (func_84124210), salvo con Profecía sobre el rival: precisión del
+ * - Etapas (func_84124410), salvo con Profecía sobre el rival: precisión del
  *   atacante y luego evasión del rival, por separado y truncando, mínimo 1 y
  *   máximo 255.
  * - Polvo Brillo del rival (efecto de objeto 0x4D): resta su valor.
@@ -33,10 +33,10 @@
 #include <stdlib.h>
 #include "recomp.h"
 
-RECOMP_FUNC void func_80063844_original(uint8_t *rdram, recomp_context *ctx);
+RECOMP_FUNC void func_80062DD4_original(uint8_t *rdram, recomp_context *ctx);
 uint32_t ps2full_section_base(uint32_t section);
 
-#define PANEL_RA 0x841432B4u   /* vuelta de la lectura en func_84143098 */
+#define PANEL_RA 0x84143498u   /* vuelta de la lectura en func_8414327C */
 #define BATTLE_SECTION 242
 #define BATTLE_VRAM 0x84100000u
 
@@ -48,7 +48,7 @@ static uint32_t battle_ptr(uint8_t *rdram, uint32_t vram, unsigned side) {
 }
 static int valid_ptr(uint32_t p) { return p >= 0x80000400u && p < 0x80800000u; }
 
-/* func_84124210: tabla de proporciones (numerador, denominador) por etapa. */
+/* func_84124410: tabla de proporciones (numerador, denominador) por etapa. */
 static unsigned apply_stages(uint8_t *rdram, unsigned acc, unsigned acc_stage, unsigned eva_stage) {
     if (acc_stage < 1 || acc_stage > 13 || eva_stage < 1 || eva_stage > 13) return acc;
     const uint32_t table = battle_var(0x8418542Cu);
@@ -95,8 +95,8 @@ static unsigned effective_accuracy(uint8_t *rdram, unsigned move, unsigned acc, 
     if (!(MEM_BU(0xD, def) & 8u))                       /* Profecía */
         acc = apply_stages(rdram, acc, acc_stage, eva_stage);
     const unsigned item = MEM_BU(1, def_mon);
-    if (item != 0 && MEM_BU(3 * item, 0x800997CDu) == 0x4D) {   /* Polvo Brillo */
-        const unsigned cut = MEM_BU(3 * item, 0x800997CEu);
+    if (item != 0 && MEM_BU(3 * item, 0x80097FEDu) == 0x4D) {   /* Polvo Brillo */
+        const unsigned cut = MEM_BU(3 * item, 0x80097FEEu);
         acc = acc < cut ? 0 : acc - cut;
     }
     return acc;
@@ -104,7 +104,7 @@ static unsigned effective_accuracy(uint8_t *rdram, unsigned move, unsigned acc, 
 
 /* Movimientos que nunca usan la precisión: el guion de su efecto (tabla
  * 0x84185C3C, bytes hasta 0xFF) no lleva el comando 0x07 (chequeo de acierto,
- * func_841282B0), salvo los golpes de un solo KO (efecto 0x26), que tienen su
+ * func_841284A4), salvo los golpes de un solo KO (efecto 0x26), que tienen su
  * propio chequeo; y los que no fallan nunca (efecto 0x11). */
 static int accuracy_unused(uint8_t *rdram, unsigned move) {
     const unsigned effect = MEM_BU(6 * move, 0x8009782Au);
@@ -120,18 +120,18 @@ static int accuracy_unused(uint8_t *rdram, unsigned move) {
     return 0;
 }
 
-/* Activo entre la lectura de la precisión y su dibujo en func_84143098. */
+/* Activo entre la lectura de la precisión y su dibujo en func_8414327C. */
 static int hide_accuracy;
 
-RECOMP_FUNC void func_80063844(uint8_t *rdram, recomp_context *ctx) {
+RECOMP_FUNC void func_80062DD4(uint8_t *rdram, recomp_context *ctx) {
     const uint32_t ra = (uint32_t)ctx->r31;
     const unsigned move = (unsigned)ctx->r4 & 0xFFu;
-    func_80063844_original(rdram, ctx);
+    func_80062DD4_original(rdram, ctx);
     if (ra != PANEL_RA) return;
     hide_accuracy = 0;
     if (move == 0 || move >= 0xFC) return;
     if (ps2full_section_base(BATTLE_SECTION) == 0) return;
-    /* s0 = argumento de func_84143098: bando en +1, ranura en +4. */
+    /* s0 = argumento de func_8414327C: bando en +1, ranura en +4. */
     const uint32_t panel = (uint32_t)ctx->r16;
     if (!valid_ptr(panel)) return;
     const unsigned side = MEM_BU(1, panel);
@@ -148,16 +148,16 @@ RECOMP_FUNC void func_80063844(uint8_t *rdram, recomp_context *ctx) {
 #endif
 }
 
-/* func_8413F2B4(x, y, 0, número) dibuja la cifra. Para un movimiento que no usa
+/* func_8413F498(x, y, 0, número) dibuja la cifra. Para un movimiento que no usa
  * la precisión se dibujan en su lugar los tres guiones que el cuadro ya pone en
- * POTENCIA cuando no hay potencia: func_8413F148(x - 18/12/6, y, 0xC). */
-RECOMP_FUNC void func_8413F2B4_original(uint8_t *rdram, recomp_context *ctx);
-RECOMP_FUNC void func_8413F148(uint8_t *rdram, recomp_context *ctx);
-#define PANEL_NUMBER_RA 0x8414330Cu
+ * POTENCIA cuando no hay potencia: func_8413F32C(x - 18/12/6, y, 0xC). */
+RECOMP_FUNC void func_8413F498_original(uint8_t *rdram, recomp_context *ctx);
+RECOMP_FUNC void func_8413F32C(uint8_t *rdram, recomp_context *ctx);
+#define PANEL_NUMBER_RA 0x841434F0u
 
-RECOMP_FUNC void func_8413F2B4(uint8_t *rdram, recomp_context *ctx) {
+RECOMP_FUNC void func_8413F498(uint8_t *rdram, recomp_context *ctx) {
     if ((uint32_t)ctx->r31 != PANEL_NUMBER_RA || !hide_accuracy) {
-        func_8413F2B4_original(rdram, ctx);
+        func_8413F498_original(rdram, ctx);
         return;
     }
     hide_accuracy = 0;
@@ -166,6 +166,6 @@ RECOMP_FUNC void func_8413F2B4(uint8_t *rdram, recomp_context *ctx) {
         ctx->r4 = (int16_t)(x - dx);
         ctx->r5 = y;
         ctx->r6 = 0xC;
-        func_8413F148(rdram, ctx);
+        func_8413F32C(rdram, ctx);
     }
 }

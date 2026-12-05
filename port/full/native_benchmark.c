@@ -41,8 +41,8 @@ bool ps2_native_benchmark_begin(const Ps2NativePacket *p) {
     return true;
 }
 static bool channel_context(const uint8_t *r) {
-    int active=(int32_t)word(r,0x80127ae0);if(active<0||active>1)return false;
-    uint32_t c=0x80127ab0+24*active,h=word(r,c+4),t=word(r,c+8);
+    int active=(int32_t)word(r,0x801263e0);if(active<0||active>1)return false;
+    uint32_t c=0x801263b0+24*active,h=word(r,c+4),t=word(r,c+8);
     if(byte(r,c)!=1||(byte(r,c+1)&~7u)||!span(h,28)||!span(t,540)||h!=word(r,current_actor+0x44)||half(r,h+8)!=54)return false;
     unsigned lengths[3]={0};
     for(unsigned i=0;i<54;i++) {
@@ -115,7 +115,7 @@ void ps2_native_benchmark_record(const uint8_t *r,const Ps2NativePosePacket *p,b
     if(have_channels){const unsigned locations[3]={SCALES,ROTATIONS,TRANSLATIONS};
         s->input=hash(s->input,scratch+CONTEXT,4);s->input=hash(s->input,scratch+HEADER,28);s->input=hash(s->input,scratch+TABLE,540);
         for(unsigned k=0;k<3;k++)s->input=hash(s->input,scratch+locations[k],track_bytes[k]);}
-    uint32_t camera=word(r,0x800961E8);s->camera=digest(&camera,0);
+    uint32_t camera=word(r,0x80094908);s->camera=digest(&camera,0);
     if(camera&&span(camera,0xa4)){
         const uint8_t *c=r+(camera&0x7fffff);s->camera=digest(c+0x64,64);
         s->camera=hash(s->camera,c+0x1c,8);s->camera=hash(s->camera,c+0x28,24);s->camera=hash(s->camera,c+0x44,28);

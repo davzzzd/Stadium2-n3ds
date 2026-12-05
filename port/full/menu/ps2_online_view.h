@@ -513,7 +513,7 @@ static void tpak_draw_panel(const TpakOnline* o) {
         pix_clip_x0=8;pix_clip_x1=o->over?312:tpak_toggle_rect.x-70;
         /* Acabada la sesión, aquí va lo que pasó ("GOLD left the room"); en rojo si se perdió la conexión. */
         static const char* const ended[5]={"","You left the room","Player left the room","Connection lost","Session ended"};
-        char head[128];
+        char head[48];
         if(o->over==2)snprintf(head,sizeof(head),tpak_tr("%s left the room"),o->peer?o->peer:"Player");
         else snprintf(head,sizeof(head),"%s",o->over>0&&o->over<5?ended[o->over]:o->peer?o->peer:"");
         pix_text(false,13,(H-(int)pix_glyphs[5]['A'-32].height)/2+2,head,o->over==3?PG_WARN:PG_TEXT,5,1,0);
@@ -541,7 +541,7 @@ static void tpak_draw_panel(const TpakOnline* o) {
     const TpakRect b={tpak_online_box.x+6,tpak_online_box.y+6,tpak_online_box.w-12,tpak_online_box.h-12};
     if(o->over) {
         /* La partida no sigue sin el otro: el juego vuelve solo al menú del port. */
-        char why[128]; snprintf(why,sizeof(why),tpak_tr("The game will restart in %d"),o->restart_in>0?o->restart_in:1);
+        char why[48]; snprintf(why,sizeof(why),tpak_tr("The game will restart in %d"),o->restart_in>0?o->restart_in:1);
         if(o->over==4) {   /* el motivo encima, en dos líneas */
             pix_text(false,b.x+b.w/2,b.y+b.h/2-34,"The GB Tower isn't",PG_WARN,1,1,1);
             pix_text(false,b.x+b.w/2,b.y+b.h/2-17,"available online.",PG_WARN,1,1,1);
@@ -561,7 +561,7 @@ static void tpak_draw_panel(const TpakOnline* o) {
         int note_h=0;
         if(o->peer_chat_off) {
             enum { NOTE_LH=14 };
-            char note[256]; snprintf(note,sizeof(note),tpak_tr("%s turned the chat off and won't see your messages."),o->peer&&o->peer[0]?o->peer:tpak_tr("The other player"));
+            char note[96]; snprintf(note,sizeof(note),tpak_tr("%s turned the chat off and won't see your messages."),o->peer&&o->peer[0]?o->peer:tpak_tr("The other player"));
             const int nl_=pix_paragraph_n(false,x,0,w,NOTE_LH,3,note,0,0,0);   /* cuántas líneas ocupa */
             note_h=nl_*NOTE_LH+6;
             pix_paragraph(false,x,b.y+b.h-note_h+3,w,NOTE_LH,3,note,PG_WARN,0);

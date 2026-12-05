@@ -14,18 +14,18 @@ static bool native_effect_motion_callback(uint8_t*r,recomp_context*c,unsigned ki
        native_camera_overlap(mapping,2*count,stack,0x140)||
        native_camera_overlap(points,80*count,descriptor,32)||native_camera_overlap(points,80*count,ids,2*count)||
        native_camera_overlap(points,80*count,mapping,2*count)||
-       native_camera_overlap(points,80*count,0x8009f7a0,0x1244)||
-       native_camera_overlap(points,80*count,0x800a7220,8))return false;
+       native_camera_overlap(points,80*count,0x8009dfc0,0x1244)||
+       native_camera_overlap(points,80*count,0x800a59b0,8))return false;
     NativeEffectMotionPoint result[64];uint32_t returned=mapping;
     float amount,epsilon,damping;uint32_t bits=(uint32_t)c->r6;
     std::memcpy(&amount,&bits,4);std::memcpy(&epsilon,r+0xa59b0,4);std::memcpy(&damping,r+0xa59b4,4);
-    static const uint32_t tables[]={0x8009fdac,0x8009fba8,0x8009ffb0,0x800a01b4,0x800a03b8,0x800a05bc,0x800a07c0};
+    static const uint32_t tables[]={0x8009e5cc,0x8009e3c8,0x8009e7d0,0x8009e9d4,0x8009ebd8,0x8009eddc,0x8009efe0};
     for(unsigned i=0;i<count;i++){
         int id=native_frontend_signed(r,ids+2*i);if(id<0||id>=258)return false;
         NativeEffectMotionPoint value={};value.category=(int16_t)id;
         for(unsigned t=0;t<7;t++)if(native_frontend_signed(r,tables[t]+2*id)>0){value.category=(int16_t)t;break;}
         value.mapped=native_frontend_signed(r,mapping+2*i)==(int)i;
-        value.gravity=(int16_t)native_frontend_signed(r,0x800a07c0+2*id);
+        value.gravity=(int16_t)native_frontend_signed(r,0x8009efe0+2*id);
         uint32_t at=points+80*i;
         std::memcpy(value.position,r+((at+32)&0x7fffff),12);std::memcpy(value.velocity,r+((at+44)&0x7fffff),12);
         value.counter=native_frontend_half(r,at+76);

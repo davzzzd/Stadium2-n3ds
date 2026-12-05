@@ -26,7 +26,7 @@ const char *psr_dump_directory(void);
 #include "native_battle.h"
 #endif
 
-#define DIR "sdmc:/3ds/PokemonStadium2JP/"   /* versión japonesa: carpeta propia */
+#define DIR "sdmc:/3ds/PokemonStadium2/"
 /* Los registros (full-diagnostic, gfx, input, sync y sus .prev) van a dump/,
  * junto a las carpetas de capturas, para no llenar la carpeta del juego. */
 #define LOGDIR DIR "dump/"
@@ -430,7 +430,7 @@ static bool rom_archives_moved;
 static void rom_archives_read(void) {
     uint8_t t[19 * 4];
     FILE *f = fopen(rom_file, "rb");
-    bool ok = f && !fseek(f, 0x436470, SEEK_SET)   /* tabla de la JP (USA 0x437620) */ && fread(t, 1, sizeof t, f) == sizeof t;
+    bool ok = f && !fseek(f, 0x437620, SEEK_SET) && fread(t, 1, sizeof t, f) == sizeof t;
     if (f) fclose(f);
     rom_archives_moved = false;
     for (unsigned i = 0; i < 19; i++) {
@@ -737,10 +737,10 @@ static void thread_report(void) {
     logline("%s\n", line);
 }
 static void thread_reset(void) { memset(tsamp, 0, sizeof tsamp); tsamp_total = tsamp_none = 0; }
-/* Reinicio de audio del juego al cambiar de música (func_80011A98, llamado por
- * el gestor de audio func_80017A20 una vez por cuadro de audio): estado en el
- * byte 0x801209E4 (5..1, 0 sin reinicio), cuadros que quedan en 0x801209E8 y
- * actualizaciones por cuadro en 0x8012016C. Cada cambio se anota con el
+/* Reinicio de audio del juego al cambiar de música (func_80011B78, llamado por
+ * el gestor de audio func_80017B00 una vez por cuadro de audio): estado en el
+ * byte 0x8011F2E4 (5..1, 0 sin reinicio), cuadros que quedan en 0x8011F2E8 y
+ * actualizaciones por cuadro en 0x8011EA6C. Cada cambio se anota con el
  * retrace y las tareas de audio y gráficas: para saber si dura en el port lo
  * que el juego pide y cuándo empieza respecto a la transición. */
 static void audio_reset_watch(void) {
@@ -760,10 +760,10 @@ static void audio_reset_watch(void) {
     logs++;
     last_state = state; last_left = left;
 }
-/* Voces del sintetizador del juego por retrace (como las cuenta func_800192D8:
- * activadas, bit 31 de +0xD0, y con estado +0x60 distinto de cero; 0x8011D590
+/* Voces del sintetizador del juego por retrace (como las cuenta func_800193B8:
+ * activadas, bit 31 de +0xD0, y con estado +0x60 distinto de cero; 0x8011BE90
  * +0x2C28 cuántas, +0x3468 dónde, 0x100 bytes cada una). El hilo de carga
- * espera a que lleguen a cero antes de seguir (bucle en 0x80035434): en cada
+ * espera a que lleguen a cero antes de seguir (bucle en 0x80035534): en cada
  * caída se vuelcan los últimos 40 retraces, para ver si se apagan en pocos
  * cuadros o alguna se queda colgada. */
 enum { VOICE_RING = 64, VOICE_NOTES = 8 };
@@ -777,7 +777,7 @@ static void voice_watch(void) {
     const uint32_t retrace = ps2full_status()->retraces;
     if (retrace == voice_last_retrace) return;
     voice_last_retrace = retrace;
-    const uint32_t n = ram_word(r, 0x801201B8u), notes = ram_word(r, 0x801209F8u);
+    const uint32_t n = ram_word(r, 0x8011EAB8u), notes = ram_word(r, 0x8011F2F8u);
     VoiceSample *v = &voice_ring[retrace % VOICE_RING];
     v->retrace = retrace; v->count = 0; v->n = 0;
     if (n > 64u || (notes & 0x1fffffffu) >= 0x800000u - 64u * 0x100u) return;
@@ -2338,7 +2338,7 @@ static int gbn_ready_ms(void) {
 /* Botones de la N64 a los de la Game Boy. */
 /* START y SELECT, como los tenga asignados la torre en Ajustes: dos máscaras de
  * botones del N64 en la sección 276 + 0x2FCAA (START) y + 0x2FCAC (SELECT),
- * que su emulador lee en 0x81506BEC (el resto de botones va fijo). Antes se
+ * que su emulador lee en 0x81507070 (el resto de botones va fijo). Antes se
  * usaban START y L siempre: con SELECT en R, R no hacía nada en Gambatte. */
 static uint16_t gbn_tower_mask(uint32_t offset, uint16_t fallback) {
     const uint32_t base = ps2full_section_base(276);
@@ -2354,8 +2354,8 @@ static unsigned gbn_buttons(uint16_t n) {
     if (n & 0x4000) b |= GBN_B;
     /* START del 3DS (START del N64) siempre, y además el asignado (en la partida
      * del usuario, C izquierda: 0x0002). */
-    if (n & (0x1000 | gbn_tower_mask(0x2F9EA /* JP (USA 0x2FCAA) */, 0x1000))) b |= GBN_START;
-    if (n & gbn_tower_mask(0x2F9EC /* JP (USA 0x2FCAC) */, 0x0020)) b |= GBN_SELECT;
+    if (n & (0x1000 | gbn_tower_mask(0x2FCAA, 0x1000))) b |= GBN_START;
+    if (n & gbn_tower_mask(0x2FCAC, 0x0020)) b |= GBN_SELECT;
     if (n & 0x0800) b |= GBN_UP;
     if (n & 0x0400) b |= GBN_DOWN;
     if (n & 0x0200) b |= GBN_LEFT;

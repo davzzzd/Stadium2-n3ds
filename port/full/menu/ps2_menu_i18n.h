@@ -12,8 +12,7 @@
 #include <stdbool.h>
 #include <string.h>
 
-enum { TPAK_UI_EN, TPAK_UI_ES, TPAK_UI_IT, TPAK_UI_FR, TPAK_UI_DE, TPAK_UI_JA };
-#include "ps2_menu_i18n_ja.h"   /* versión japonesa */
+enum { TPAK_UI_EN, TPAK_UI_ES, TPAK_UI_IT, TPAK_UI_FR, TPAK_UI_DE };
 static int tpak_ui_lang = TPAK_UI_EN;
 /* El idioma del juego tal cual (PS2_LANG_*: en, es, fr, de, it), para lo poco
  * que está en los cinco, como los saludos de los stickers. */
@@ -260,11 +259,6 @@ static bool tpak_tr_raw;
 /* El texto en el idioma del menú; el inglés si no está en la tabla. */
 static const char* tpak_tr(const char* en) {
     if(tpak_ui_lang==TPAK_UI_EN||tpak_tr_raw||!en||!en[0])return en;
-    if(tpak_ui_lang==TPAK_UI_JA) {
-        for(size_t i=0;i<sizeof(tpak_i18n_ja)/sizeof(tpak_i18n_ja[0]);++i)
-            if(tpak_i18n_ja[i][0][0]==en[0]&&!strcmp(tpak_i18n_ja[i][0],en))return tpak_i18n_ja[i][1];
-        return en;
-    }
     for(size_t i=0;i<sizeof(tpak_i18n)/sizeof(tpak_i18n[0]);++i)
         if(tpak_i18n[i][0][0]==en[0]&&!strcmp(tpak_i18n[i][0],en))return tpak_i18n[i][tpak_ui_lang];
     return en;
@@ -279,11 +273,6 @@ static const char* tpak_tr_lang(const char* en) {
         { "Italian", "italiano", "italiano", "italien", "Italienisch" },
     };
     if(tpak_ui_lang==TPAK_UI_EN||!en)return en;
-    if(tpak_ui_lang==TPAK_UI_JA) {
-        static const char* const ja[5]={"英語","スペイン語","フランス語","ドイツ語","イタリア語"};
-        for(int i=0;i<5;++i)if(!strcmp(names[i][0],en))return ja[i];
-        return en;
-    }
     for(int i=0;i<5;++i)if(!strcmp(names[i][0],en))return names[i][tpak_ui_lang];
     return en;
 }

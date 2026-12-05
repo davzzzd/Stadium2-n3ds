@@ -230,11 +230,11 @@ static bool actor_scan(const uint8_t *r,uint32_t node,uint32_t module,int parent
     for(unsigned i=0;i<scan->count;i++)if(scan->seen[i]==node)return false;
     scan->seen[scan->count++]=node;unsigned type=byte(r,node);
     uint32_t handler;
-    switch(type){case 0:handler=0x8003a1c8;break;case 0xe:handler=0x8003b250;break;
-    case 0xf:handler=0x8003c290;break;case 0x13:handler=0x8003b500;break;case 0x14:handler=0x8003b5d8;break;
-    case 0x15:handler=0x8003bb48;break;case 0x19:handler=0x8003bf80;break;case 0x1a:handler=0x8003c00c;break;
-    case 0x1b:handler=0x8003c244;break;default:return false;}
-    if(word(r,0x80096204+4*type)!=handler)return false;
+    switch(type){case 0:handler=0x8003a2c8;break;case 0xe:handler=0x8003b350;break;
+    case 0xf:handler=0x8003c390;break;case 0x13:handler=0x8003b600;break;case 0x14:handler=0x8003b6d8;break;
+    case 0x15:handler=0x8003bc48;break;case 0x19:handler=0x8003c080;break;case 0x1a:handler=0x8003c10c;break;
+    case 0x1b:handler=0x8003c344;break;default:return false;}
+    if(word(r,0x80094924+4*type)!=handler)return false;
     if(type==0x14) {
         unsigned slot=scan->bones;
         if(slot>=capture->model->binding.bones||!span(node,52))return false;
@@ -288,7 +288,7 @@ bool ps2_native_actor_capture_matrix(const float matrix[16],uint32_t node,Ps2Nat
     capture->mask[slot/32]|=1u<<(slot%32);return true;
 }
 bool ps2_native_actor_capture_joint(const uint8_t *r,uint32_t node,Ps2NativeActorCapture *capture) {
-    if(!r)return false;unsigned depth=word(r,0x80127708);if(!depth||depth>=32)return false;
+    if(!r)return false;unsigned depth=word(r,0x80126008);if(!depth||depth>=32)return false;
     float matrix[16];memcpy(matrix,r+0x124f68+64*depth,64);
     return ps2_native_actor_capture_matrix(matrix,node,capture);
 }
@@ -334,7 +334,7 @@ bool ps2_native_battle_publish(const Ps2NativePosePacket *pose,void *storage,siz
 }
 bool ps2_native_battle_capture(const uint8_t *r,uint32_t node,Ps2NativePacket *out,uint32_t *module) {
     if(!ready||!r||!out||!module||!span(node,0x168)||byte(r,node)!=0x16||!(byte(r,node+1)&1)||half(r,node+0x1a)!=1)return false;
-    if(word(r,0x800961fc)!=node||!word(r,0x80096280)||(word(r,0x801278a4)&2)||!byte(r,0x801278b1))return false;
+    if(word(r,0x8009491c)!=node||!word(r,0x800949a0)||(word(r,0x801261a4)&2)||!byte(r,0x801261b1))return false;
     static unsigned seen;
     if(trace&&seen++<4){fprintf(trace,"candidate actor=%08lx flags=%02x color=%08lx anim=%08lx aux=%08lx\n",(unsigned long)node,byte(r,node+2),(unsigned long)word(r,node+0x3c),(unsigned long)word(r,node+0x44),(unsigned long)word(r,node+0x58));trace_dirty=true;}
     /* Shadow/billboard/custom matrix modes, hidden actors and translucent
@@ -364,11 +364,11 @@ bool ps2_native_battle_capture(const uint8_t *r,uint32_t node,Ps2NativePacket *o
         unsigned eye=byte(r,data+offset+((unsigned)f<n?(unsigned)f:n-1));
         if(eye<4||eye>9)return false;texture=eye_map[eye-4];
     }
-    uint32_t depth=word(r,0x80127708);
+    uint32_t depth=word(r,0x80126008);
     if(!depth||depth>=64)return false;
     *out=(Ps2NativePacket){.magic=PS2_NATIVE_PACKET,.actor=node,.clip=clip,.texture=texture,.frame=(float)frame,.root_scale=6553.f/65536.f};
     for(unsigned i=0;i<16;i++) {
-        uint32_t bits=word(r,0x80126668+depth*64+i*4);memcpy(&out->root[i],&bits,4);
+        uint32_t bits=word(r,0x80124f68+depth*64+i*4);memcpy(&out->root[i],&bits,4);
         if(!isfinite(out->root[i])||fabsf(out->root[i])>1e6f)return false;
     }
     if(fabsf(out->root[3])+fabsf(out->root[7])+fabsf(out->root[11])>1e-6f||fabsf(out->root[15]-1)>1e-6f)return false;
@@ -394,7 +394,7 @@ bool ps2_native_battle_matrix_joint(const float matrix[16],unsigned bone,Ps2Nati
 bool ps2_native_battle_joint(const uint8_t *r,uint32_t node,uint32_t module,Ps2NativePosePacket *p) {
     if(!span(node,52)||node<module||node-module>=0x10000||byte(r,node)!=0x14)return false;
     int bone=ps2_native_battle_bone_index(byte(r,node+48));
-    uint32_t depth=word(r,0x80127708);
+    uint32_t depth=word(r,0x80126008);
     if(bone<0||!depth||depth>=32||(p->bone_mask&(1u<<bone)))return false;
     float matrix[16];memcpy(matrix,r+0x124f68+depth*64,64);
     return ps2_native_battle_matrix_joint(matrix,(unsigned)bone,p);
@@ -453,9 +453,9 @@ bool ps2_native_clip_sample(const Ps2NativePacket *p,unsigned bone,int channel,P
 }
 bool ps2_native_channels_decode(const uint8_t *r,uint32_t actor,int channel,Ps2NativeTrs *out) {
     if(!ready||!r||!out||channel<0||channel%3||channel>51||!span(actor,0x168))return false;
-    int active=(int32_t)word(r,0x80127ae0);
+    int active=(int32_t)word(r,0x801263e0);
     if(active<0||active>1)return false;
-    uint32_t context=0x80127ab0+24*active,header=word(r,context+4),table=word(r,context+8);
+    uint32_t context=0x801263b0+24*active,header=word(r,context+4),table=word(r,context+8);
     if(byte(r,context)!=1||(byte(r,context+1)&~7u)||header!=word(r,actor+0x44)||
        !span(header,28)||half(r,header+8)!=54||!byte_span(table,54*10))return false;
     int frame=(int16_t)half(r,context+2);

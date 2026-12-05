@@ -3,8 +3,8 @@
 #include "native_battle.h"
 enum { PS2_NATIVE_BENCH_SAMPLES=32, PS2_NATIVE_BENCH_STRIDE=31, PS2_NATIVE_BENCH_REPS=4,
        PS2_NATIVE_BENCH_CHANNELS=4, PS2_NATIVE_BENCH_CASES=80,
-       PS2_BENCH_A=0x800618E0u, PS2_BENCH_B=0x800619E0u, PS2_BENCH_SCALE=0x80061AE0u,
-       PS2_BENCH_OUT=0x80061BE0u, PS2_BENCH_ACTOR=0x80060668u, PS2_BENCH_STACK=0x800808e0u };
+       PS2_BENCH_A=0x80061000u, PS2_BENCH_B=0x80061100u, PS2_BENCH_SCALE=0x80061200u,
+       PS2_BENCH_OUT=0x80061300u, PS2_BENCH_ACTOR=0x80060000u, PS2_BENCH_STACK=0x8007f000u };
 /* Runner times only a call on the prepared scratch address space. */
 typedef bool (*Ps2NativeMathRunner)(uint8_t*,unsigned,int,bool,uint64_t*);
 void ps2_native_benchmark_init(const char *directory);

@@ -66,7 +66,7 @@ static bool source_scan(const uint8_t *r,uint32_t node,uint32_t module,int paren
          * loaded overlay mapping remains an explicit compatibility input. */
         static const uint32_t thunks[][2]={{0x80,0x5f80},{0x30,0x39cc},{0x40,0x3a74},{0x38,0x5ac0},{0x70,0x5524},
             {0x68,0x5f38},{0x48,0x5db4},{0x50,0x3b78},{0x140,0x33dc},{0x58,0x3c30},{0x60,0x3cc0},{0x88,0x3dac},{0x78,0x3680}};
-        uint32_t base=word(r,0x800cdd90),offset=want_callback-0x81000000u,target=0;
+        uint32_t base=word(r,0x800cc630),offset=want_callback-0x81000000u,target=0;
         for(unsigned i=0;i<sizeof thunks/sizeof*thunks;i++)if(thunks[i][0]==offset)target=thunks[i][1];
         if(!target||!span(base,0x5f88)||word(r,base+8)!=0x46524147||word(r,base+12)!=0x4d454e54||
            callback!=base+offset||word(r,base+offset)!=(0x08000000u|(((base+target)&0x0fffffffu)>>2))||
@@ -78,15 +78,15 @@ static bool source_scan(const uint8_t *r,uint32_t node,uint32_t module,int paren
     } else if(callback)return false;
     if(!scan_visit(node))return false;
     scan->nodes++;unsigned type=byte(r,node);uint32_t handler;
-    switch(type){case 0:handler=0x8003a1c8;break;case 0xe:handler=0x8003b250;break;case 0xf:handler=0x8003c290;break;
-    case 0x13:handler=0x8003b500;break;case 0x14:handler=0x8003b5d8;break;case 0x15:handler=0x8003bb48;break;
-    case 0x19:handler=0x8003bf80;break;case 0x1a:handler=0x8003c00c;break;
+    switch(type){case 0:handler=0x8003a2c8;break;case 0xe:handler=0x8003b350;break;case 0xf:handler=0x8003c390;break;
+    case 0x13:handler=0x8003b600;break;case 0x14:handler=0x8003b6d8;break;case 0x15:handler=0x8003bc48;break;
+    case 0x19:handler=0x8003c080;break;case 0x1a:handler=0x8003c10c;break;
     /* Light (op 0x14) and lighting-state (op 0x29) nodes; live light commands. */
-    case 0xb:if(!v3||!span(node,44))return false;handler=0x8003aca4;break;
-    case 0x1d:if(!v3||!span(node,24))return false;handler=0x8003b118;break;
+    case 0xb:if(!v3||!span(node,44))return false;handler=0x8003ada4;break;
+    case 0x1d:if(!v3||!span(node,24))return false;handler=0x8003b218;break;
     /* List-less billboard anchor (op 0x21); its callback is bound like any other. */
-    case 0x18:if(!v3||!span(node,44)||word(r,node+24))return false;handler=0x8003be9c;break;case 0x1b:handler=0x8003c244;break;default:return false;}
-    if(word(r,0x80096204+4*type)!=handler)return false;
+    case 0x18:if(!v3||!span(node,44)||word(r,node+24))return false;handler=0x8003bf9c;break;case 0x1b:handler=0x8003c344;break;default:return false;}
+    if(word(r,0x80094924+4*type)!=handler)return false;
     if(type==0x13){if(scan->scales++||!span(node,36))return false;
         for(unsigned i=0;i<3;i++){float value,expected=(int32_t)word(r,module+s->header->scale+4+4*i)/65536.f;
             memcpy(&value,r+((node+24+4*i)&0x7fffff),4);if(value!=expected)return false;}}
@@ -128,9 +128,9 @@ bool ps2_native_source_capture_begin(const uint8_t *r,uint32_t node,Ps2NativeAct
      * console's game thread went to this wrapper with every adapter off). */
     if(!residency_frame_driven)residency_poll();
     if(!ready||!r||!out||!span(node,0x168)||byte(r,node)!=0x16||!(byte(r,node+1)&1)||word(r,node+16)||
-       word(r,0x800961fc)!=node||!word(r,0x80096280)||(word(r,0x801278a4)&2)||!byte(r,0x801278b1)||
+       word(r,0x8009491c)!=node||!word(r,0x800949a0)||(word(r,0x801261a4)&2)||!byte(r,0x801261b1)||
        byte(r,node+2)&0x9e)return false;
-    unsigned depth=word(r,0x80127708);if(!depth||depth>=32)return false;
+    unsigned depth=word(r,0x80126008);if(!depth||depth>=32)return false;
     uint32_t root=word(r,node+12);if(!span(root,48)||byte(r,root)!=0xe||word(r,root+8)!=root||half(r,root+40)>1)return false;
     uint32_t module=word(r,root+44);if(!span(module,64)||word(r,module+8)!=0x46524147||word(r,module+12)!=0x4d454e54)return false;
     const Ps2NativeDrawModel *model=NULL;

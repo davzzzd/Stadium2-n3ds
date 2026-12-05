@@ -4,9 +4,9 @@
 static bool native_effect_model_enabled=true;
 static uint64_t native_effect_model_calls[2],native_effect_model_fallbacks;
 static bool native_effect_model_output(uint8_t *r,recomp_context *c,uint32_t at,unsigned bytes){
-    uint32_t camera=native_word(r,0x800961E8);
+    uint32_t camera=native_word(r,0x80094908);
     return native_scene_span(at,bytes)&&!native_camera_overlap(at,bytes,0x800d0500,0x50)&&
-        !native_camera_overlap(at,bytes,0x800961b0,0xd4)&&!native_camera_overlap(at,bytes,0x80126460,0x16c0)&&
+        !native_camera_overlap(at,bytes,0x800948d0,0xd4)&&!native_camera_overlap(at,bytes,0x80124d60,0x16c0)&&
         !native_camera_overlap(at,bytes,(uint32_t)c->r29-0x100,0x140)&&
         !native_camera_overlap(at,bytes,camera+0x64,64);
 }

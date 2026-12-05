@@ -6,11 +6,11 @@ NAMES = ['osClockRate', 'osViClock', '__OSGlobalIntMask', '__osExceptionPreamble
          '__Dom1SpeedParam', '__Dom2SpeedParam', '__CartRomHandle', '__osPiTable',
          'osViModeTable', '__osThreadTail', '__osRunningThread', '__osActiveQueue',
          '__osRunQueue', 'osTvType', 'osResetType', 'osMemSize', 'osRomBase', 'osAppNMIBuffer',
-         'osCicId', 'osVersion', 'Main', 'gIdleThread', 'func_800046F8',
+         'osCicId', 'osVersion', 'Main', 'gIdleThread', 'func_80004718',
          '__osFlashHandler', '__osFlashID', '__osFlashVersion', '__osEventStateTab', 'osViClock']
-elf = (root / 'pokestadiumgs/build/pokestadiumgs-jp-sized.elf').read_bytes()   # versión JP
-rom = (root / 'Pocket Monsters Stadium GS (J).z64').read_bytes()
-assert hashlib.md5(rom).hexdigest() == 'a17aadcc962393d476edc321e59c504b'
+elf = (root / 'pokestadiumgs/build/pokestadiumgs-us.elf').read_bytes()
+rom = (root / 'Pokemon Stadium 2 (USA).z64').read_bytes()
+assert hashlib.md5(rom).hexdigest() == '1561c75d11cedf356a8ddb1a4a5f9d5d'
 h = struct.unpack_from('>16sHHIIIIIHHHHHH', elf)
 sections = [struct.unpack_from('>IIIIIIIIII', elf, h[6] + i * h[11]) for i in range(h[12])]
 syms = {}

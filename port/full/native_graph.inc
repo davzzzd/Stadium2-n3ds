@@ -35,41 +35,41 @@ static recomp_func_t *native_handler(uint32_t target) {
     /* These are resident handlers. A changed table or an unfamiliar handler
      * still goes through the regular dispatcher, including overlay selection. */
     switch(target) {
-    case 0x8003a1c8:return func_8003A1C8;
-    case 0x8003aa68:return func_8003AA68;
-    case 0x8003aafc:return func_8003AAFC;
+    case 0x8003a2c8:return func_8003A2C8;
+    case 0x8003ab68:return func_8003AB68;
+    case 0x8003abfc:return func_8003ABFC;
 
-    case 0x8003a6f4:return func_8003A6F4;
-    case 0x8003a8cc:return func_8003A8CC;
-    case 0x8003a958:return func_8003A958;
+    case 0x8003a7f4:return func_8003A7F4;
+    case 0x8003a9cc:return func_8003A9CC;
+    case 0x8003aa58:return func_8003AA58;
 
-    case 0x8003aca4:return func_8003ACA4;
-    case 0x8003af44:return func_8003AF44;
-    case 0x8003b118:return func_8003B118;
-    case 0x8003ab8c:return func_8003AB8C;
+    case 0x8003ada4:return func_8003ADA4;
+    case 0x8003b044:return func_8003B044;
+    case 0x8003b218:return func_8003B218;
+    case 0x8003ac8c:return func_8003AC8C;
 
-    case 0x8003a340:return func_8003A340;
-    case 0x8003a6cc:return func_8003A6CC;
-    case 0x8003c270:return func_8003C270;
-    case 0x8003b434:return func_8003B434;
-    case 0x8003b4ac:return func_8003B4AC;
-    case 0x8003bdf0:return func_8003BDF0;
-    case 0x8003be9c:return func_8003BE9C;
-    case 0x8003c1d8:return func_8003C1D8;
-    case 0x8003ab84:return func_8003AB84;
-    case 0x8003af3c:return func_8003AF3C;
+    case 0x8003a440:return func_8003A440;
+    case 0x8003a7cc:return func_8003A7CC;
+    case 0x8003c370:return func_8003C370;
+    case 0x8003b534:return func_8003B534;
+    case 0x8003b5ac:return func_8003B5AC;
+    case 0x8003bef0:return func_8003BEF0;
+    case 0x8003bf9c:return func_8003BF9C;
+    case 0x8003c2d8:return func_8003C2D8;
+    case 0x8003ac84:return func_8003AC84;
+    case 0x8003b03c:return func_8003B03C;
 
-    case 0x8003a3cc:return func_8003A3CC;
-    case 0x8003bbb4:return func_8003BBB4;
-    case 0x8003b38c:return func_8003B38C;
-    case 0x8003b250:return func_8003B250;
-    case 0x8003b500:return func_8003B500;
-    case 0x8003b5d8:return func_8003B5D8;
-    case 0x8003bb48:return func_8003BB48;
-    case 0x8003bf80:return func_8003BF80;
-    case 0x8003c00c:return func_8003C00C;
-    case 0x8003c244:return func_8003C244;
-    case 0x8003c290:return func_8003C290;
+    case 0x8003a4cc:return func_8003A4CC;
+    case 0x8003bcb4:return func_8003BCB4;
+    case 0x8003b48c:return func_8003B48C;
+    case 0x8003b350:return func_8003B350;
+    case 0x8003b600:return func_8003B600;
+    case 0x8003b6d8:return func_8003B6D8;
+    case 0x8003bc48:return func_8003BC48;
+    case 0x8003c080:return func_8003C080;
+    case 0x8003c10c:return func_8003C10C;
+    case 0x8003c344:return func_8003C344;
+    case 0x8003c390:return func_8003C390;
     default:return get_function((int32_t)target);
     }
 }
@@ -90,11 +90,11 @@ static bool native_scene_read(void *user,NativeSceneId id,NativeSceneNode *out) 
 }
 static bool native_scene_callback(void *user,NativeSceneId id,NativeSceneId cb,unsigned phase) {
     auto *b=(NativeSceneBridge*)user;auto *c=b->cpu;uint8_t *r=b->ram;
-    native_write(r,0x80126460,0);
+    native_write(r,0x80124d60,0);
     if(cb) {
         c->r4=phase;c->r5=(int32_t)id;
-        native_invoke(r,c,get_function((int32_t)cb),phase==6?0x8003a2d4:0x8003a228);
-        native_write(r,0x80126460,(uint32_t)c->r2);
+        native_invoke(r,c,get_function((int32_t)cb),phase==6?0x8003a3d4:0x8003a328);
+        native_write(r,0x80124d60,(uint32_t)c->r2);
     }
     return true;
 }
@@ -102,12 +102,12 @@ static bool native_scene_visit(void *user,NativeSceneId id,unsigned phase) {
     auto *b=(NativeSceneBridge*)user;auto *c=b->cpu;uint8_t *r=b->ram;
     unsigned type=r[((uint32_t)id&0x7fffff)^3];c->r4=(int32_t)id;
     if(phase==6) {
-        if(type==0x13)native_invoke(r,c,func_8003B590,0x8003a304);
-        else if(type==0x14)native_invoke(r,c,func_8003B8F0,0x8003a314);
-        else native_invoke(r,c,func_8003A270,0x8003a2f4);
+        if(type==0x13)native_invoke(r,c,func_8003B690,0x8003a404);
+        else if(type==0x14)native_invoke(r,c,func_8003B9F0,0x8003a414);
+        else native_invoke(r,c,func_8003A370,0x8003a3f4);
     } else {
-        uint32_t target=native_word(r,0x80096204+4*type);
-        native_invoke(r,c,native_handler(target),0x8003a248);
+        uint32_t target=native_word(r,0x80094924+4*type);
+        native_invoke(r,c,native_handler(target),0x8003a348);
     }
     return true;
 }
@@ -135,36 +135,36 @@ static void native_children(uint8_t *r,recomp_context *c) {
     if(!native_scene_children(r,c,2))ps2full_fail("Native graph parent",(uint32_t)c->r4);
 }
 static bool native_scene_model(uint8_t *r,recomp_context *c) {
-    uint32_t node=(uint32_t)c->r4,actor=native_word(r,0x800961fc);
+    uint32_t node=(uint32_t)c->r4,actor=native_word(r,0x8009491c);
     if(!native_scene_span(node,42)||!native_scene_span(actor,36))return false;
     if((r[((actor+2)&0x7fffff)^3]&2)&&!native_scene_model_shadow(r,c))return false;
     gpr s0=c->r16,ra=c->r31;
     if(auto *s=native_state_current(r,c))native_transform_model_begin(s,node);
-    native_write(r,0x80096200,node);std::memset(r+0x124d68,0,512);
+    native_write(r,0x80094920,node);std::memset(r+0x124d68,0,512);
     unsigned flags=(r[((node+40)&0x7fffff)^3]<<8)|r[((node+41)&0x7fffff)^3];
-    if(flags&1){c->r4=(int32_t)node;native_invoke(r,c,func_8003A270,0x8003b36c);}
-    c->r4=(int32_t)node;native_invoke(r,c,func_8003A1C8,0x8003b374);
+    if(flags&1){c->r4=(int32_t)node;native_invoke(r,c,func_8003A370,0x8003b46c);}
+    c->r4=(int32_t)node;native_invoke(r,c,func_8003A2C8,0x8003b474);
     if(auto *s=native_state_current(r,c))native_transform_model_end(s);
-    native_write(r,0x80096200,0);c->r16=s0;c->r31=ra;++native_scene_roots;return true;
+    native_write(r,0x80094920,0);c->r16=s0;c->r31=ra;++native_scene_roots;return true;
 }
 /* Common local-matrix push (80039204). Retain the real frame allocator and
  * fixed-buffer table: the GPU, effects and following original actors use them. */
 static bool native_push(uint8_t *r,recomp_context *c) {
-    uint32_t source=(uint32_t)c->r4,buffer=(uint32_t)c->r5,depth=native_word(r,0x80127708);
+    uint32_t source=(uint32_t)c->r4,buffer=(uint32_t)c->r5,depth=native_word(r,0x80126008);
     if(!native_math_enabled||depth>=31||(source&0xff800003u)!=0x80000000u||
        (source&0x7fffff)>0x7fffc0u)return false;
-    uint32_t next=depth+1,matrix=0x80126668+64*next;
+    uint32_t next=depth+1,matrix=0x80124f68+64*next;
     gpr ra=c->r31;
-    native_write(r,0x80127708,next);
+    native_write(r,0x80126008,next);
     c->r4=(int32_t)matrix;c->r5=(int32_t)source;c->r6=(int32_t)(matrix-64);
-    native_invoke(r,c,func_80036938,0x8003913c);
+    native_invoke(r,c,func_80036A38,0x8003923c);
     r[(0x125fe8+next)^3]=0;
     if(!buffer) {
-        c->r4=64;native_invoke(r,c,func_80006D0C,0x80039160);buffer=(uint32_t)c->r2;
+        c->r4=64;native_invoke(r,c,func_80006DEC,0x80039260);buffer=(uint32_t)c->r2;
     }
     native_write(r,0x80125f68+4*next,buffer);
     c->r2=next;c->r4=(int32_t)buffer;c->r5=(int32_t)matrix;
-    native_invoke(r,c,func_80036E0C,0x800391a8);
+    native_invoke(r,c,func_80036F0C,0x800392a8);
     c->r31=ra;++native_pushes;return true;
 }
 static bool native_bone_host(uint8_t *r,recomp_context *c,uint32_t node,uint32_t depth) {
@@ -197,7 +197,7 @@ static bool native_bone_host(uint8_t *r,recomp_context *c,uint32_t node,uint32_t
     if(mode!=NATIVE_JOINT_NORMAL) {
         /* Preserve the original scale stack at this compatibility boundary.
          * Evaluation itself has no guest pointers or frame allocations. */
-        scale_depth=native_word(r,0x80127890);
+        scale_depth=native_word(r,0x80126190);
         if(scale_depth>=32||(mode==0&&scale_depth>=31))return false;
         NativeJointState parent={};NativeJointCamera camera={};
         std::memcpy(parent.world,shared_parent,64);
@@ -205,7 +205,7 @@ static bool native_bone_host(uint8_t *r,recomp_context *c,uint32_t node,uint32_t
         std::memcpy(parent.unscaled,parent.separate_scale?r+0x125768+64*depth:(const uint8_t*)shared_parent,64);
         std::memcpy(parent.inherited_scale,r+0x126010+12*scale_depth,12);
         if(mode&NATIVE_JOINT_BILLBOARD) {
-            uint32_t at=native_word(r,0x800961E8);
+            uint32_t at=native_word(r,0x80094908);
             if((at&0xff800003u)!=0x80000000u||(at&0x7fffff)>0x7fff5cu)return false;
             std::memcpy(camera.matrix,r+((at+0x64)&0x7fffff),64);
             std::memcpy(camera.rotation_origin,r+0x948d0,12);
@@ -234,34 +234,34 @@ static bool native_bone_host(uint8_t *r,recomp_context *c,uint32_t node,uint32_t
         if(native_pose_enabled)++native_pose_legacy;
     }
     gpr ra=c->r31;
-    uint32_t next=depth+1,matrix=0x80126668+64*next;
-    native_write(r,0x80127708,next);std::memcpy(r+(matrix&0x7fffff),world,64);
+    uint32_t next=depth+1,matrix=0x80124f68+64*next;
+    native_write(r,0x80126008,next);std::memcpy(r+(matrix&0x7fffff),world,64);
     r[(0x125fe8+next)^3]=0;
     if(separate) {
         std::memcpy(r+0x125768+64*next,joint.unscaled,64);
         std::memcpy(r+0x126010+12*(scale_depth+1),joint.inherited_scale,12);
-        native_write(r,0x80127890,scale_depth+1);
+        native_write(r,0x80126190,scale_depth+1);
     }
-    c->r4=64;native_invoke(r,c,func_80006D0C,0x80039160);
+    c->r4=64;native_invoke(r,c,func_80006DEC,0x80039260);
     uint32_t buffer=(uint32_t)c->r2;
     native_write(r,0x80125f68+4*next,buffer);
     c->r2=next;c->r4=(int32_t)buffer;c->r5=(int32_t)matrix;
-    native_invoke(r,c,func_80036E0C,0x800391a8);
+    native_invoke(r,c,func_80036F0C,0x800392a8);
     if(separate)r[(0x125fe8+next)^3]=1;
-    unsigned id=r[((node+48)&0x7fffff)^3];native_write(r,0x80126468+4*id,buffer);
+    unsigned id=r[((node+48)&0x7fffff)^3];native_write(r,0x80124d68+4*id,buffer);
     /* The renderer consumes the native pose directly. The shared world/fixed
      * matrices above remain published for effects and original consumers.
      * The ordinary joint hook sees the completed bit and skips its readback. */
     if(own_pose&&ps2_native_battle_matrix_joint(world,(unsigned)bone,&native_packet))++native_pose_captures;
     native_channels+=animated;native_transforms+=2;++native_pushes;
-    c->r4=(int32_t)node;native_invoke(r,c,func_8003A1C8,0x8003b8b4);
-    native_write(r,0x80127708,native_word(r,0x80127708)-1);
-    if(separate)native_write(r,0x80127890,native_word(r,0x80127890)-1);
+    c->r4=(int32_t)node;native_invoke(r,c,func_8003A2C8,0x8003b9b4);
+    native_write(r,0x80126008,native_word(r,0x80126008)-1);
+    if(separate)native_write(r,0x80126190,native_word(r,0x80126190)-1);
     c->r31=ra;++native_bones;++native_host_trs;return true;
 }
 static bool native_bone(uint8_t *r,recomp_context *c) {
     uint32_t node=(uint32_t)c->r4,entry_sp=(uint32_t)c->r29;
-    uint32_t depth=native_word(r,0x80127708),model=native_word(r,0x80096200);
+    uint32_t depth=native_word(r,0x80126008),model=native_word(r,0x80094920);
     /* Known normal, inherited-scale and billboard modes use the native math
      * core. Cached buffers and unknown flag bits retain the original handler. */
     /* Runtime nodes occupy the model's constructed tail, after its code/data
@@ -291,15 +291,15 @@ static bool native_bone(uint8_t *r,recomp_context *c) {
     unsigned channel_at=(node+50)&0x7fffff;
     int channel=(int16_t)((r[channel_at^3]<<8)|r[(channel_at+1)^3]);
     c->r29=(int32_t)sp;c->r4=(int32_t)t;c->r5=(int32_t)angles;c->r6=(int32_t)scale;c->r7=channel*3;
-    native_invoke(r,c,func_8003E7C8,0x8003b678);
+    native_invoke(r,c,func_8003E8C8,0x8003b778);
     c->r4=(int32_t)matrix;c->r5=(int32_t)t;c->r6=(int32_t)angles;c->r7=(int32_t)scale;
-    native_invoke(r,c,func_80036330,0x8003b720);
+    native_invoke(r,c,func_80036430,0x8003b820);
     c->r4=(int32_t)matrix;c->r5=0;
-    native_invoke(r,c,func_80039104,0x8003b760);
-    uint32_t current=native_word(r,0x80127708);
+    native_invoke(r,c,func_80039204,0x8003b860);
+    uint32_t current=native_word(r,0x80126008);
     unsigned id=r[((node+48)&0x7fffff)^3];
-    native_write(r,0x80126468+4*id,native_word(r,0x80125f68+4*current));
-    c->r4=(int32_t)node;native_invoke(r,c,func_8003A1C8,0x8003b8b4);
-    native_write(r,0x80127708,native_word(r,0x80127708)-1);
+    native_write(r,0x80124d68+4*id,native_word(r,0x80125f68+4*current));
+    c->r4=(int32_t)node;native_invoke(r,c,func_8003A2C8,0x8003b9b4);
+    native_write(r,0x80126008,native_word(r,0x80126008)-1);
     c->r29=(int32_t)entry_sp;c->r31=ra;++native_bones;native_guest_scratch+=0xa0;return true;
 }

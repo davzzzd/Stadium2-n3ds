@@ -6,7 +6,7 @@ struct NativeParticleDrawImport {
 };
 static bool native_particle_draw_output(const NativeParticleDrawImport &s,uint32_t at,unsigned bytes){
     return native_scene_span(at,bytes)&&!native_camera_overlap(at,bytes,0x800d0500,0x50)&&
-        !native_camera_overlap(at,bytes,0x800961b0,0xd4)&&!native_camera_overlap(at,bytes,0x80126460,0x16c0)&&
+        !native_camera_overlap(at,bytes,0x800948d0,0xd4)&&!native_camera_overlap(at,bytes,0x80124d60,0x16c0)&&
         !native_camera_overlap(at,bytes,(uint32_t)s.cpu->r29-0x700,0x780);
 }
 static bool native_particle_draw_read(const NativeParticleDrawImport &s,uint32_t at,unsigned bytes,bool particle=false){
@@ -16,9 +16,9 @@ static bool native_particle_draw_read(const NativeParticleDrawImport &s,uint32_t
         (particle||!native_camera_overlap(at,bytes,s.particle,44));
 }
 static bool native_particle_draw_callback(uint8_t *r,recomp_context *c){
-    uint32_t top=native_word(r,0x800d1c80),cursor=native_word(r,0x800d1c70),base=(uint32_t)section_addresses[83];
+    uint32_t top=native_word(r,0x800d0520),cursor=native_word(r,0x800d0510),base=(uint32_t)section_addresses[83];
     NativeParticleDrawImport s={r,c,(uint32_t)c->r4,top-64,(uint32_t)c->r5};
-    uint32_t actor=native_word(r,0x800961fc),camera=native_word(r,0x800961E8),parameter=(uint32_t)c->r6;
+    uint32_t actor=native_word(r,0x8009491c),camera=native_word(r,0x80094908),parameter=(uint32_t)c->r6;
     if((top&7)||!native_scene_span(cursor,4)||s.matrix<cursor||
        !native_scene_span((uint32_t)c->r29-0x700,0x780)||
        !native_particle_draw_output(s,s.output,128)||!native_particle_draw_output(s,s.matrix,64)||
@@ -48,15 +48,15 @@ static bool native_particle_draw_callback(uint8_t *r,recomp_context *c){
     if(native_camera_overlap(base+0x6784,4,info,8)||native_camera_overlap(base+0x6784,4,s.particle,44)||
        native_camera_overlap(base+0x6784,4,s.output,128)||native_camera_overlap(base+0x6784,4,s.matrix,64))return false;
     if(input.species==92){
-        uint32_t depth=native_word(r,0x80127708);if(depth>=32)return false;
-        uint32_t world=0x80126668+64*depth;
+        uint32_t depth=native_word(r,0x80126008);if(depth>=32)return false;
+        uint32_t world=0x80124f68+64*depth;
         if(!native_particle_draw_read(s,world,64))return false;
         float value[16];std::memcpy(value,r+(world&0x7fffff),64);
         for(unsigned i=0;i<3;i++){
             volatile float first=value[i]*0.f,second=value[4+i]*0.f,third=value[8+i]*0.f;
             volatile float sum=first+second,next=sum+third,origin=next+value[12+i];input.origin[i]=origin;
         }
-        uint32_t model=native_word(r,0x80096200),descriptor=0;bool special=false;
+        uint32_t model=native_word(r,0x80094920),descriptor=0;bool special=false;
         if(model){
             if(!native_particle_draw_read(s,model,48)||!native_model_effect_descriptor(r,native_word(r,model+44),&descriptor)||
                !native_particle_draw_read(s,descriptor,4))return false;
@@ -78,5 +78,5 @@ static bool native_particle_draw_callback(uint8_t *r,recomp_context *c){
         std::memcpy(r+((s.particle+28)&0x7fffff),result.particle.scale,12);
         native_write(r,base+0x6784,native_word(r,base+0x6784)+1);
     }
-    native_write(r,0x800d1c80,s.matrix);c->r2=(int32_t)(s.output+result.plan.count*8);++native_particle_draw_calls;return true;
+    native_write(r,0x800d0520,s.matrix);c->r2=(int32_t)(s.output+result.plan.count*8);++native_particle_draw_calls;return true;
 }

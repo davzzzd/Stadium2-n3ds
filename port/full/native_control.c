@@ -14,8 +14,8 @@ static bool bytes_span(uint32_t a,unsigned n){return (a&0xff800000u)==0x80000000
 static bool overlaps(uint32_t a,unsigned n,uint32_t b,unsigned m){return a<b+m&&b<a+n;}
 static uint32_t stream_offset(uint32_t a){return bytes_span(a,1)?a&0x7fffffu:UINT32_MAX;}
 static bool body_clip(const uint8_t *r,NativeTrackClip *clip,int *frame){
-    uint32_t depth=word(r,0x80127ae0);if(depth>=2)return false;
-    uint32_t at=0x80127ab0+24*depth,header=word(r,at+4);
+    uint32_t depth=word(r,0x801263e0);if(depth>=2)return false;
+    uint32_t at=0x801263b0+24*depth,header=word(r,at+4);
     if(byte(r,at)!=1||!span(header,12))return false;
     *clip=(NativeTrackClip){.data=r,.bytes=0x800000,.table=stream_offset(word(r,at+8)),
         .scales=stream_offset(word(r,at+12)),.rotations=stream_offset(word(r,at+16)),
@@ -41,16 +41,16 @@ static bool body_decode(const uint8_t *r,int channel,const NativeTrackRange *avo
 bool ps2_native_body_decode(const uint8_t *r,int channel,NativeJointTrs *out){return body_decode(r,channel,NULL,0,out);}
 bool ps2_native_body_merge(const uint8_t *r,int channel,NativeJointTrs *inout){
     if(!r||!inout)return false;
-    uint32_t depth=word(r,0x80127ae0);if(depth>=2||channel<0)return true;
-    uint32_t at=0x80127ab0+24*depth;if(byte(r,at)!=1)return true;
+    uint32_t depth=word(r,0x801263e0);if(depth>=2||channel<0)return true;
+    uint32_t at=0x801263b0+24*depth;if(byte(r,at)!=1)return true;
     uint32_t header=word(r,at+4);if(!span(header,12)||channel>INT32_MAX-2)return false;
     if((uint32_t)channel+2u>=half(r,header+8))return true;
     NativeJointTrs value;if(!body_decode(r,channel,NULL,0,&value))return false;
     *inout=value;return true;
 }
 bool ps2_native_body_read(uint8_t *r,uint32_t t,uint32_t a,uint32_t s,int channel){
-    if(!r)return false;uint32_t depth=word(r,0x80127ae0);
-    if(depth>=2)return true;uint32_t at=0x80127ab0+24*depth;
+    if(!r)return false;uint32_t depth=word(r,0x801263e0);
+    if(depth>=2)return true;uint32_t at=0x801263b0+24*depth;
     if(byte(r,at)!=1||channel<0)return true;
     uint32_t header=word(r,at+4);if(!span(header,12))return false;
     if(channel>INT32_MAX-2)return false;
@@ -62,7 +62,7 @@ bool ps2_native_body_read(uint8_t *r,uint32_t t,uint32_t a,uint32_t s,int channe
     uint32_t destinations[3]={t,a,s};unsigned sizes[3]={12,6,12};NativeTrackRange avoid[3];
     for(unsigned i=0;i<3;i++){
         if(overlaps(destinations[i],sizes[i],at,24)||overlaps(destinations[i],sizes[i],header,12)||
-           overlaps(destinations[i],sizes[i],0x80127ae0,4))return false;
+           overlaps(destinations[i],sizes[i],0x801263e0,4))return false;
         avoid[i]=(NativeTrackRange){destinations[i]&0x7fffffu,sizes[i]};
     }
     NativeJointTrs value;if(!body_decode(r,channel,avoid,3,&value))return false;
@@ -74,7 +74,7 @@ static bool timing(const uint8_t *r,uint32_t p,NativeClipTiming *out){
     *out=(NativeClipTiming){half(r,p),half(r,p+4),half(r,p+6),half(r,p+10)};return true;
 }
 static bool resolved(const uint8_t *r,uint32_t p,uint32_t *out){
-    uint32_t bytes=word(r,0x80088ad4);if(!bytes||bytes>0x800000u)return false;
+    uint32_t bytes=word(r,0x800871f4);if(!bytes||bytes>0x800000u)return false;
     if(p<bytes)p|=0x80000000u;
     else if(p<0x80000000u||p>=0x80000000u+bytes)return false;
     if(!span(p,12))return false;*out=p;return true;
@@ -82,15 +82,15 @@ static bool resolved(const uint8_t *r,uint32_t p,uint32_t *out){
 /* Streams can be unaligned and resolution does not read their contents.
  * Segment/overlay identities are deliberately left to the original resolver. */
 static bool stream_resolved(const uint8_t *r,uint32_t p,uint32_t *out){
-    uint32_t bytes=word(r,0x80088ad4);if(!bytes||bytes>0x800000u)return false;
+    uint32_t bytes=word(r,0x800871f4);if(!bytes||bytes>0x800000u)return false;
     if(p<bytes)p|=0x80000000u;
     else if(p<0x80000000u||p>=0x80000000u+bytes)return false;
     *out=p;return true;
 }
 bool ps2_native_aux_texture(const uint8_t *r,uint32_t table,int channel,uint32_t *texture){
     if(!r||!texture)return false;
-    uint32_t depth=word(r,0x80127B10);if(depth>=2||channel<0)return true;
-    uint32_t context=0x80127af0u+16*depth;if(byte(r,context)!=1)return true;
+    uint32_t depth=word(r,0x80126410);if(depth>=2||channel<0)return true;
+    uint32_t context=0x801263f0u+16*depth;if(byte(r,context)!=1)return true;
     uint32_t header=word(r,context+4);if(!span(header,12))return false;
     if((unsigned)channel>=half(r,header+8))return true;
     uint32_t track=word(r,context+8)+4u*(unsigned)channel;
@@ -101,14 +101,14 @@ bool ps2_native_aux_texture(const uint8_t *r,uint32_t table,int channel,uint32_t
 }
 bool ps2_native_sampling(uint8_t *r,unsigned op,uint32_t a0,uint32_t a1,uint32_t a2,Ps2NativeControlResult *out){
     if(!r||!out||op>=PS2_SAMPLE_COUNT)return false;
-    bool body=op<=PS2_SAMPLE_BODY_POP;uint32_t depth_at=body?0x80127ae0u:0x80127B10u;
+    bool body=op<=PS2_SAMPLE_BODY_POP;uint32_t depth_at=body?0x801263e0u:0x80126410u;
     uint32_t depth=word(r,depth_at);Ps2NativeControlResult result={0,false};
     if(op==PS2_SAMPLE_BODY_RESET||op==PS2_SAMPLE_AUX_RESET)put_word(r,depth_at,UINT32_MAX);
     else if(op==PS2_SAMPLE_BODY_POP||op==PS2_SAMPLE_AUX_POP){
         result.value=depth;result.returns_value=true;
         if(native_clock_signed(depth)>=0)put_word(r,depth_at,depth-1u);
     }else if(op==PS2_SAMPLE_AUX_READ){
-        if(depth<2){uint32_t context=0x80127af0u+16*depth;
+        if(depth<2){uint32_t context=0x801263f0u+16*depth;
             if(byte(r,context)==1&&native_clock_signed(a2)>=0){
                 uint32_t header=word(r,context+4);if(!span(header,12))return false;
                 if(a2<half(r,header+8)){
@@ -124,7 +124,7 @@ bool ps2_native_sampling(uint8_t *r,unsigned op,uint32_t a0,uint32_t a1,uint32_t
         if(!span(a0,body?20u:12u)||native_clock_signed(depth)<-1||depth==INT32_MAX)return false;
         uint32_t next_depth=depth+1u;
         if(next_depth<2){
-            uint32_t resource=word(r,a0+4),context=(body?0x80127ab0u:0x80127af0u)+(body?24u:16u)*next_depth;
+            uint32_t resource=word(r,a0+4),context=(body?0x801263b0u:0x801263f0u)+(body?24u:16u)*next_depth;
             unsigned clock_bytes=body?20u:12u,context_bytes=body?24u:16u,header_bytes=body?28u:20u;
             if(overlaps(a0,clock_bytes,context,context_bytes)||overlaps(a0,clock_bytes,depth_at,4))return false;
             NativeClipTiming t={0};uint32_t streams[4]={0};

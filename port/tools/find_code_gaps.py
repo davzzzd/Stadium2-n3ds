@@ -4,9 +4,7 @@ Las funciones `static` de libultra (p. ej. proutSprintf) no tienen símbolo y el
 juego las usa como punteros; deben declararse como manual_funcs."""
 import json, pathlib, struct, sys
 root = pathlib.Path(__file__).resolve().parents[2]
-import os
-# Versión japonesa: ELF JP con tamaños rellenados por elf_fill_sizes.py.
-elf = pathlib.Path(os.environ.get('PS2_ELF', str(root / 'pokestadiumgs/build/pokestadiumgs-jp-sized.elf'))).read_bytes()
+elf = (root / 'pokestadiumgs/build/pokestadiumgs-us.elf').read_bytes()
 h = struct.unpack_from('>16sHHIIIIIHHHHHH', elf)
 secs = [struct.unpack_from('>IIIIIIIIII', elf, h[6] + i * h[11]) for i in range(h[12])]
 shs = secs[h[13]]
@@ -18,7 +16,7 @@ for s in secs:
         _, v, sz, info, o, idx = struct.unpack_from('>IIIBBH', elf, p)
         if info & 0xf == 2 and sz and idx < len(secs): funcs.setdefault(idx, []).append((v, sz))
 # Regiones de .text que no son código de CPU: microcódigo RSP de unk_220C0.s.
-NOT_CPU = [(0x800213E0, 0x800219E0)]   # JP (USA 0x800214C0-0x80021AC0)
+NOT_CPU = [(0x800214C0, 0x80021AC0)]
 gaps = []
 for idx, s in enumerate(secs):
     name = sname(s[0])

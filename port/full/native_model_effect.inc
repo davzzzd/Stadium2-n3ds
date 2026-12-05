@@ -4,7 +4,7 @@ static bool native_model_effect_enabled=true;
 static uint64_t native_model_effect_calls[16],native_model_effect_fallbacks;
 static bool native_model_effect_region(uint8_t *r,recomp_context *c,uint32_t at,unsigned bytes){
     return native_render_area(r,at,bytes)&&
-        !native_camera_overlap(at,bytes,0x80126460,0x16c0)&&
+        !native_camera_overlap(at,bytes,0x80124d60,0x16c0)&&
         !native_camera_overlap(at,bytes,(uint32_t)c->r29-0x200,0x280);
 }
 /* Recognize the fixed resource getter format, rather than executing its
@@ -28,7 +28,7 @@ static bool native_model_effect_expression(uint8_t *r,recomp_context *c){
     if(phase!=0&&phase!=2){c->r2=(int32_t)0x80090000;return true;}
     if(!native_model_effect_region(r,c,node,36))return false;
     if(!phase){native_write(r,node+20,(uint32_t)native_frontend_signed(r,node+32));return true;}
-    uint32_t actor=native_word(r,0x800961fc),model=native_word(r,0x80096200);
+    uint32_t actor=native_word(r,0x8009491c),model=native_word(r,0x80094920);
     if(!actor||!model){c->r2=(int32_t)actor;return true;}
     if(!native_model_effect_region(r,c,actor,0xa8)||!native_model_effect_region(r,c,model,48))return false;
     uint32_t descriptor;
@@ -67,20 +67,20 @@ static bool native_model_effect_info(uint8_t *r,recomp_context *c,uint32_t actor
 static bool native_model_effect_service(uint8_t *r,recomp_context *c,unsigned kind){
     if(kind==15){
         uint32_t stack=(uint32_t)c->r29;
-        if(!native_scene_span(stack,8)||native_camera_overlap(stack,8,0x801278b0,24))return false;
-        native_write(r,0x801278b8,(uint32_t)c->r4);
+        if(!native_scene_span(stack,8)||native_camera_overlap(stack,8,0x801261b0,24))return false;
+        native_write(r,0x801261b8,(uint32_t)c->r4);
         r[0x1261b1^3]=(uint8_t)c->r5;r[0x1261b2^3]=(uint8_t)c->r6;
-        c->r2=(int32_t)0x801278b0;return true;
+        c->r2=(int32_t)0x801261b0;return true;
     }
     if(kind==14){
         uint32_t output=(uint32_t)c->r4,descriptor=(uint32_t)c->r5,actor=0;
         int32_t mode=(int32_t)c->r6;uint8_t alpha=255;int16_t species=0;
         if(!native_model_effect_region(r,c,descriptor,16)||!native_scene_span(output,8)||
            native_camera_overlap(output,8,descriptor,16)||native_camera_overlap(output,8,0x800d0500,0x50)||
-           native_camera_overlap(output,8,0x80126460,0x16c0)||native_camera_overlap(output,8,0x800961fc,8)||
+           native_camera_overlap(output,8,0x80124d60,0x16c0)||native_camera_overlap(output,8,0x8009491c,8)||
            native_camera_overlap(output,8,(uint32_t)c->r29-0x200,0x280))return false;
         if(mode==1){
-            actor=native_word(r,0x800961fc);
+            actor=native_word(r,0x8009491c);
             if(!native_model_effect_region(r,c,actor,32)||native_camera_overlap(output,8,actor,32))return false;
             species=(int16_t)native_frontend_signed(r,actor+26);alpha=r[((actor+29)&0x7fffff)^3];
         }
@@ -91,9 +91,9 @@ static bool native_model_effect_service(uint8_t *r,recomp_context *c,unsigned ki
         if(mode==1)c->r2=(int32_t)actor;return true;
     }
     if(kind==12){
-        if(!native_scene_span((uint32_t)c->r29,4)||native_camera_overlap((uint32_t)c->r29,4,0x8012A6B8,2))return false;
-        native_camera_half(r,0x8012A6B8,native_frontend_half(r,0x8012A6B8)+1);
-        c->r2=(int32_t)0x8012A6B8;return true;
+        if(!native_scene_span((uint32_t)c->r29,4)||native_camera_overlap((uint32_t)c->r29,4,0x80129078,2))return false;
+        native_camera_half(r,0x80129078,native_frontend_half(r,0x80129078)+1);
+        c->r2=(int32_t)0x80129078;return true;
     }
     if(kind==13){
         uint32_t globals=(uint32_t)section_addresses[83]+0x6784;
@@ -105,14 +105,14 @@ static bool native_model_effect_service(uint8_t *r,recomp_context *c,unsigned ki
     if(kind==10||!info){c->r2=(int32_t)info;return true;}
     if(!native_model_effect_region(r,c,actor,28))return false;
     if(native_frontend_signed(r,actor+26)==0xdb){c->r2=(int32_t)info;return true;}
-    uint32_t base=native_word(r,0x800cdd90),globals=base+0x6784;
+    uint32_t base=native_word(r,0x800cc630),globals=base+0x6784;
     if(!native_model_effect_region(r,c,globals,8)||
-       native_camera_overlap(info,8,0x800cdd10,2048)||native_camera_overlap(info,8,0x80088ad4,4)||
-       native_camera_overlap(info,8,0x800961E4,2)||
+       native_camera_overlap(info,8,0x800cc5b0,2048)||native_camera_overlap(info,8,0x800871f4,4)||
+       native_camera_overlap(info,8,0x80094904,2)||
        native_camera_overlap(info,8,globals,8))return false;
     NativeModelEffectClock clock={(uint16_t)native_frontend_half(r,info),(uint16_t)native_frontend_half(r,info+2),
         (uint16_t)native_frontend_half(r,info+4),(uint16_t)native_frontend_half(r,info+6)};
-    native_model_effect_tick(&clock,(uint16_t)native_frontend_half(r,0x800961E4));
+    native_model_effect_tick(&clock,(uint16_t)native_frontend_half(r,0x80094904));
     native_camera_half(r,info,clock.phase);native_camera_half(r,info+2,clock.age);
     native_camera_half(r,info+4,clock.epoch);native_camera_half(r,info+6,clock.dirty);
     native_write(r,globals,0);native_write(r,globals+4,0);
@@ -124,11 +124,11 @@ static bool native_model_effect_callback(uint8_t *r,recomp_context *c,unsigned k
     if(kind==9){if(!native_model_effect_expression(r,c))return false;++native_model_effect_calls[kind];return true;}
     uint32_t phase=(uint32_t)c->r4,node=(uint32_t)c->r5;
     if(kind==0){
-        if(!phase&&!native_word(r,0x80096490))native_write(r,0x80096490,node);
+        if(!phase&&!native_word(r,0x80094bb0))native_write(r,0x80094bb0,node);
         c->r2=0;++native_model_effect_calls[kind];return true;
     }
     if(phase!=2){++native_model_effect_calls[kind];return true;}
-    uint32_t actor=native_word(r,0x800961fc);
+    uint32_t actor=native_word(r,0x8009491c);
     if(!native_model_effect_region(r,c,node,28)||!native_model_effect_region(r,c,actor,0x4c))return false;
     uint32_t param=native_word(r,node+20);
     unsigned param_bytes=kind==1?4:kind==2||kind==6?8:kind==4||kind==5?6:kind==8?20:36;
@@ -141,7 +141,7 @@ static bool native_model_effect_callback(uint8_t *r,recomp_context *c,unsigned k
            !native_model_effect_region(r,c,times,2*count)||!native_model_effect_region(r,c,colors,4*count))return false;
         for(auto input:{std::pair<uint32_t,unsigned>{actor,0x4c},{param,20},{times,2*count},{colors,4*count}})
             if(native_camera_overlap(node+24,8,input.first,input.second))return false;
-        uint32_t frame=native_word(r,0x8012a240)%duration;unsigned index=count-2;
+        uint32_t frame=native_word(r,0x80128c00)%duration;unsigned index=count-2;
         for(unsigned i=0;i<count-1;i++){
             uint32_t first=(uint32_t)native_frontend_signed(r,times+2*i);
             uint32_t last=(uint32_t)native_frontend_signed(r,times+2*i+2);
@@ -170,11 +170,11 @@ static bool native_model_effect_callback(uint8_t *r,recomp_context *c,unsigned k
         c->r2=(int32_t)target;++native_model_effect_calls[kind];return true;
     }
     unsigned allocation=kind==6?0xf0:0x50;
-    uint32_t top=native_word(r,0x800d1c80),output=top-allocation;
-    if((top&7)||!native_render_room(r,512)||output<native_word(r,0x800d1c70)+512||
+    uint32_t top=native_word(r,0x800d0520),output=top-allocation;
+    if((top&7)||!native_render_room(r,512)||output<native_word(r,0x800d0510)+512||
        !native_model_effect_region(r,c,output,allocation)||
-       native_camera_overlap(output,allocation,0x80089730,8192)||
-       native_camera_overlap(output,allocation,0x800cdd10,2048))return false;
+       native_camera_overlap(output,allocation,0x80087e50,8192)||
+       native_camera_overlap(output,allocation,0x800cc5b0,2048))return false;
     uint32_t setup=(uint32_t)section_addresses[83]+0x61b0;
     if(kind==6&&(!native_scene_span(setup,8)||native_camera_overlap(output,allocation,setup,8)))return false;
     for(auto input:{std::pair<uint32_t,unsigned>{node,28},{actor,0x4c},{param,param_bytes}}){
@@ -185,7 +185,7 @@ static bool native_model_effect_callback(uint8_t *r,recomp_context *c,unsigned k
     NativeModelEffectInput in={};NativeModelEffectResult result;
     in.kind=kind==1?NATIVE_MODEL_LIST:kind==2?NATIVE_MODEL_TWO_LISTS:kind==3?NATIVE_MODEL_TEXTURE:
         kind==6?NATIVE_MODEL_DOUBLE_SCROLL:NATIVE_MODEL_SCROLL;
-    in.output=output;in.setup=setup;in.epoch=(uint16_t)native_frontend_half(r,0x800961E4);
+    in.output=output;in.setup=setup;in.epoch=(uint16_t)native_frontend_half(r,0x80094904);
     in.reflection=r[((actor+0x1c)&0x7fffff)^3]!=0;
     if(kind==1||kind==2||kind==6){in.list[0]=native_word(r,param);if(kind!=1)in.list[1]=native_word(r,param+4);}
     if(kind==3){
@@ -195,7 +195,7 @@ static bool native_model_effect_callback(uint8_t *r,recomp_context *c,unsigned k
     }
     if(kind==7){in.speed=(int16_t)native_frontend_signed(r,param);in.texture=native_word(r,param+4+4*(in.epoch&7));}
     if(!native_model_effect(&in,&result)||result.plan.count*8>allocation)return false;
-    gpr ra=c->r31;c->r4=allocation;native_invoke(r,c,func_80006D0C,0x810039f0);
+    gpr ra=c->r31;c->r4=allocation;native_invoke(r,c,func_80006DEC,0x810039f0);
     if((uint32_t)c->r2!=output)ps2full_fail("Native model effect allocation",(uint32_t)c->r2);
     native_write(r,node+24,output);
     for(unsigned i=0;i<result.plan.count;i++){

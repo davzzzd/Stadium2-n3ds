@@ -1,27 +1,27 @@
 """Ajusta el C generado del juego completo antes de compilarlo.
 
 - Renombra la definición de las funciones que dispatch.cpp envuelve
-  (func_80002200: reubicación de fragmentos, común a todos los cargadores).
+  (func_80002210: reubicación de fragmentos, común a todos los cargadores).
 - Genera alias para entradas estáticas declaradas sin cuerpo propio.
 Es idempotente: se puede ejecutar tras cada recompilación."""
 import pathlib, re, sys
 
 gen = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'port/generated-min')
-WRAP = ['func_800713C4','func_80070510','func_80070E58','func_8006FAF8','func_80070354','func_8006F9C8','func_8006F6BC','func_80070218','func_80070A3C','func_80070C38','func_80070D48','func_80070F20','func_8007103C','func_800711B0','func_81005AC0','func_80071780','func_80071E5C','func_81005524','func_81004818','func_8007224C','func_800727DC','func_80072868','func_80072730','func_800725EC','func_810033DC','func_8003D9F0','func_810020E0','func_8003F44C','func_80071FD0','func_80072060','func_81003F44','func_81003DAC','func_81003680','func_81005F80','func_810039CC','func_81003A74','func_81003B78','func_81003C30','func_81003CC0','func_81005DB4','func_81005F38', 'func_80002200', 'func_8003A1C8', 'func_8003A270', 'func_8003B250', 'func_8003D920', 'func_80036E0C', 'func_8003D788',
-        'func_8003E7C8', 'func_800364B8', 'func_80036330', 'func_80036938', 'func_80036B6C', 'func_80039104', 'func_8003B5D8',
-        'func_8003A340','func_8003A6CC','func_8003C270','func_8003B434','func_8003B4AC','func_8003BDF0','func_8003BE9C','func_8003C1D8','func_8003C244','func_8003AB84','func_8003AF3C','func_8003ACA4','func_8003AF44','func_8003B118','func_8003AB8C','func_8003A6F4','func_80038F70','func_800392C0','func_8003A860','func_8003A8CC','func_8003A958','func_8003C290','func_8003C8B8','func_8003C00C','func_8003DA38','func_8003DC2C','func_8003CC84','func_8003A04C','func_80006FB0','func_80039600','func_800397F8','func_80039C20','func_80007364','func_8000758C','func_8003AA68','func_8003AAFC','func_8003936C','func_8003A3CC','func_8003BBB4','func_8003BB48','func_8003BF80','func_8003B38C',
-        'func_8003B500','func_8003B590','func_8003B8F0','func_800391B8',
-        'func_8003E5DC','func_8003E9EC','func_8003E9FC','func_8003EA74','func_8003EA84','func_8003EAA4','func_8003EB04',
-        'func_8003EB34','func_8003EB54','func_8003EBA8','func_8003EDCC','func_8003EDDC','func_8003EE48','func_8003EE60',
-        'func_8003EE70','func_8003EE80','func_8003EEA0','func_8003EEBC',
-        'func_8003E6A0','func_8003E6B0','func_8003E7A8','func_8003EC08','func_8003EC18','func_8003ED00','func_8003ED20',
-        'func_80037A08',  # recoloreo de texturas: full/native_recolor.c
-        'func_8000B5E0',  # descompresor Yay0: full/native_yay0.c
-        'func_8000BDD8',  # bloque Huffman de los fondos JPEG: full/native_jpeg.c
-        'func_80063A08', 'func_80063AB4', 'func_800649BC', 'func_80064700', 'func_80064CB8', 'func_80064988', 'func_80063D3C',  # búsquedas inversas en tablas de códigos: full/native_charmap.c
-        'func_80044170', 'func_82603D30',  # rectángulos y estela de combate: full/native_rect.c
-        'func_80063844', 'func_8413F2B4']  # precisión del movimiento en el cuadro de información: full/native_accuracy.c
-UNWRAP = ['func_800713C4','func_80070510','func_80070E58','func_8006FAF8','func_80070354','func_8006F9C8','func_8006F6BC','func_80070218','func_80070A3C','func_80070C38','func_80070D48','func_80070F20','func_8007103C','func_800711B0','func_81005AC0','func_80071780','func_80071E5C','func_81005524','func_81004818','func_8007224C','func_800727DC','func_80072868','func_80072730','func_800725EC','func_810033DC','func_8003D9F0','func_810020E0','func_8003F44C','func_80071FD0','func_80072060','func_81003F44','func_81003DAC','func_81003680','func_81005F80','func_810039CC','func_81003A74','func_81003B78','func_81003C30','func_81003CC0','func_81005DB4','func_81005F38', 'func_800046F8']  # envuelta en versiones anteriores
+WRAP = ['func_8006FBC4','func_8006ED10','func_8006F658','func_8006E2F8','func_8006EB54','func_8006E1C8','func_8006DEBC','func_8006EA18','func_8006F23C','func_8006F438','func_8006F548','func_8006F720','func_8006F83C','func_8006F9B0','func_81005AC0','func_8006FF80','func_8007065C','func_81005524','func_81004818','func_80070A4C','func_80070FDC','func_80071068','func_80070F30','func_80070DEC','func_810033DC','func_8003DAF0','func_810020E0','func_8003F54C','func_800707D0','func_80070860','func_81003F44','func_81003DAC','func_81003680','func_81005F80','func_810039CC','func_81003A74','func_81003B78','func_81003C30','func_81003CC0','func_81005DB4','func_81005F38', 'func_80002210', 'func_8003A2C8', 'func_8003A370', 'func_8003B350', 'func_8003DA20', 'func_80036F0C', 'func_8003D888',
+        'func_8003E8C8', 'func_800365B8', 'func_80036430', 'func_80036A38', 'func_80036C6C', 'func_80039204', 'func_8003B6D8',
+        'func_8003A440','func_8003A7CC','func_8003C370','func_8003B534','func_8003B5AC','func_8003BEF0','func_8003BF9C','func_8003C2D8','func_8003C344','func_8003AC84','func_8003B03C','func_8003ADA4','func_8003B044','func_8003B218','func_8003AC8C','func_8003A7F4','func_80039070','func_800393C0','func_8003A960','func_8003A9CC','func_8003AA58','func_8003C390','func_8003C9B8','func_8003C10C','func_8003DB38','func_8003DD2C','func_8003CD84','func_8003A14C','func_80007090','func_80039700','func_800398F8','func_80039D20','func_80007444','func_8000766C','func_8003AB68','func_8003ABFC','func_8003946C','func_8003A4CC','func_8003BCB4','func_8003BC48','func_8003C080','func_8003B48C',
+        'func_8003B600','func_8003B690','func_8003B9F0','func_800392B8',
+        'func_8003E6DC','func_8003EAEC','func_8003EAFC','func_8003EB74','func_8003EB84','func_8003EBA4','func_8003EC04',
+        'func_8003EC34','func_8003EC54','func_8003ECA8','func_8003EECC','func_8003EEDC','func_8003EF48','func_8003EF60',
+        'func_8003EF70','func_8003EF80','func_8003EFA0','func_8003EFBC',
+        'func_8003E7A0','func_8003E7B0','func_8003E8A8','func_8003ED08','func_8003ED18','func_8003EE00','func_8003EE20',
+        'func_80037B08',  # recoloreo de texturas: full/native_recolor.c
+        'func_8000B6C0',  # descompresor Yay0: full/native_yay0.c
+        'func_8000BEB8',  # bloque Huffman de los fondos JPEG: full/native_jpeg.c
+        'func_80062F98', 'func_80063044', 'func_80063F4C', 'func_80063C90', 'func_80064248', 'func_80063F18', 'func_800632CC',  # búsquedas inversas en tablas de códigos: full/native_charmap.c
+        'func_80044270', 'func_82603D70',  # rectángulos y estela de combate: full/native_rect.c
+        'func_80062DD4', 'func_8413F498']  # precisión del movimiento en el cuadro de información: full/native_accuracy.c
+UNWRAP = ['func_8006FBC4','func_8006ED10','func_8006F658','func_8006E2F8','func_8006EB54','func_8006E1C8','func_8006DEBC','func_8006EA18','func_8006F23C','func_8006F438','func_8006F548','func_8006F720','func_8006F83C','func_8006F9B0','func_81005AC0','func_8006FF80','func_8007065C','func_81005524','func_81004818','func_80070A4C','func_80070FDC','func_80071068','func_80070F30','func_80070DEC','func_810033DC','func_8003DAF0','func_810020E0','func_8003F54C','func_800707D0','func_80070860','func_81003F44','func_81003DAC','func_81003680','func_81005F80','func_810039CC','func_81003A74','func_81003B78','func_81003C30','func_81003CC0','func_81005DB4','func_81005F38', 'func_80004718']  # envuelta en versiones anteriores
 # N64Recomp no borra los funcs_*.c que sobran de una recompilación anterior con
 # más archivos: se reconocen por ser más antiguos que el funcs.h actual.
 header_time = (gen / 'funcs.h').stat().st_mtime
@@ -30,7 +30,6 @@ for stale in gen.glob('funcs_*.c'):
         print('obsoleto, borrado:', stale.name)
         stale.unlink()
 files = sorted(gen.glob('funcs_*.c'))
-jp_missing = []
 for name in WRAP + UNWRAP:
     plain, renamed = f'RECOMP_FUNC void {name}(', f'RECOMP_FUNC void {name}_original('
     want_wrapped = name in WRAP
@@ -45,21 +44,8 @@ for name in WRAP + UNWRAP:
             path.write_text(text)
             hits += 1
             print(('envuelto ' if want_wrapped else 'restaurado ') + name, 'en', path.name)
-    if hits == 0 and want_wrapped:
-        # Versión JP: la función USA no existe (p. ej. el fragmento 26 cambia).
-        # El envoltorio de dispatch.cpp sigue existiendo; su _original es un
-        # sustituto que aborta (con lo nativo apagado no debería llamarse).
-        jp_missing.append(name)
-        print('JP: sin', name, '(sustituto)')
-        continue
     if hits != 1:
         sys.exit(f'{name} aparece en {hits} archivos, se esperaba 1')
-
-stub_lines = ['#include "recomp.h"', '#include <stdio.h>', '#include <stdlib.h>']
-for name in dict.fromkeys(jp_missing):
-    stub_lines.append(f'RECOMP_FUNC void {name}_original(uint8_t* rdram, recomp_context* ctx) '
-                      f'{{ fprintf(stderr, "JP: {name}_original no existe"); abort(); }}')
-(gen / 'jp_stubs.c').write_text(chr(10).join(stub_lines) + chr(10))
 
 # ld/sd de registros enteros: LDG/SDG (recomp.h) conservan la palabra alta con
 # registros de 32 bits (PS2_GPR32); con 64 bits son la misma operación.
@@ -97,28 +83,28 @@ for path in files:
         path.write_text(new)
 
 # GB Tower (módulo 276): el bucle de la CPU GB llama al hook de $t8 con
-# `jalr $t8` en 0x8150A558 (retorno 0x8150A560), pero los hooks hacen ellos
-# mismos lbu/sll y vuelven con `j 0x8150A568`. Sin aceptar esa vuelta como
+# `jalr $t8` en 0x8150A828 (retorno 0x8150A830), pero los hooks hacen ellos
+# mismos lbu/sll y vuelven con `j 0x8150A838`. Sin aceptar esa vuelta como
 # retorno, cada instrucción GB abre un despachador anidado y pierde el
 # host_return_target del llamante residente.
-HOOK_RET = re.compile(r'(\n( *)if \(ctx->tailcall_target == 0x8150A560u\) \{\n.*?goto L_8150A560;\n\2\}\n)', re.S)
+HOOK_RET = re.compile(r'(\n( *)if \(ctx->tailcall_target == 0x8150A830u\) \{\n.*?goto L_8150A830;\n\2\}\n)', re.S)
 hooked = 0
 for path in files:
     text = path.read_text()
-    if 'tailcall_target == 0x8150A560u' not in text or 'tailcall_target == 0x8150A568u' in text:
+    if 'tailcall_target == 0x8150A830u' not in text or 'tailcall_target == 0x8150A838u' in text:
         continue
     def add_hook_return(m):
         global hooked
         hooked += 1
         return m.group(1) + m.group(1)[1:].replace('8150A830', '8150A838')
-    # Solo en funciones que tienen la etiqueta L_8150A568.
+    # Solo en funciones que tienen la etiqueta L_8150A838.
     parts = re.split(r'(?=^RECOMP_FUNC void )', text, flags=re.M)
-    new = ''.join(HOOK_RET.sub(add_hook_return, f) if '\nL_8150A568:' in f else f for f in parts)
+    new = ''.join(HOOK_RET.sub(add_hook_return, f) if '\nL_8150A838:' in f else f for f in parts)
     if new != text:
         path.write_text(new)
 print(hooked, 'retornos de hook del GB Tower')
 # Los hooks y otras rutinas del intérprete no vuelven a su retorno (saltan a
-# 0x8150A54C, 0x8150A484...): en todas las llamadas del módulo 276, un salto
+# 0x8150A81C, 0x8150A754...): en todas las llamadas del módulo 276, un salto
 # pendiente que no es el retorno sube al despachador exterior en vez de anidar
 # uno nuevo. Es seguro: el estado está en ctx y cada retorno de jal/jalr del
 # módulo tiene entrada de despacho (force_function_vrams).
@@ -143,45 +129,45 @@ for path in files:
         path.write_text(new)
 print(flat, 'llamadas del GB Tower sin anidar')
 
-# Bucle de la CPU GB (como psr_gbtower_cpu.c de Stadium 1): en 0x8150A57C,
+# Bucle de la CPU GB (como psr_gbtower_cpu.c de Stadium 1): en 0x8150A84C,
 # `jalr $v1, $ra` llama al manejador del opcode, que vuelve con
-# `j 0x8150A584`. Recompilado eran dos saltos de cola por instrucción GB (al
+# `j 0x8150A854`. Recompilado eran dos saltos de cola por instrucción GB (al
 # manejador y de vuelta a la cabeza del bucle), cada uno pasando por el
 # despachador. Aquí se llama al manejador directamente con
-# host_return_target = 0x8150A584 y el bucle sigue en la misma función.
-# Dentro del módulo, `goto L_8150A584` con ese host_return_target pasa a ser
+# host_return_target = 0x8150A854 y el bucle sigue en la misma función.
+# Dentro del módulo, `goto L_8150A854` con ese host_return_target pasa a ser
 # un return: es la misma semántica (el llamante sigue justo ahí) y evita que
 # un manejador que comparte función con una copia del bucle lo continúe dentro
 # de sí mismo. ps2_gbt_depth limita el anidamiento si aun así ocurre.
 JALR_SITE = re.compile(
-    r'(?P<ind> +)ctx->r3 = 0x8150A584u;\n'
-    r'(?P<slot>(?P=ind)// 0x8150A580: addu        \$s6, \$s6, \$t1\n(?P=ind)ctx->r22 = ADD32\(ctx->r22, ctx->r9\);\n)'
+    r'(?P<ind> +)ctx->r3 = 0x8150A854u;\n'
+    r'(?P<slot>(?P=ind)// 0x8150A850: addu        \$s6, \$s6, \$t1\n(?P=ind)ctx->r22 = ADD32\(ctx->r22, ctx->r9\);\n)'
     r'(?P=ind)recomp_request_tailcall\(ctx, \(gpr\)\(int32_t\)ctx->r31\);\n'
     r'(?P=ind)return;\n'
-    r'(?P=ind)// 0x8150A580: addu        \$s6, \$s6, \$t1\n(?P=ind)ctx->r22 = ADD32\(ctx->r22, ctx->r9\);\n')
+    r'(?P=ind)// 0x8150A850: addu        \$s6, \$s6, \$t1\n(?P=ind)ctx->r22 = ADD32\(ctx->r22, ctx->r9\);\n')
 def direct_call(m):
     i = m.group('ind')
-    return (f'{i}ctx->r3 = 0x8150A584u;\n' + m.group('slot') +
+    return (f'{i}ctx->r3 = 0x8150A854u;\n' + m.group('slot') +
             f'{i}PS2_GBT_STAT(ctx);\n'
             f'{i}if (ps2_gbt_depth >= 8u) {{ recomp_request_tailcall(ctx, (gpr)(int32_t)ctx->r31); return; }}\n'
             f'{i}{{   /* GB Tower: manejador del opcode llamado aquí (prepare_full.py) */\n'
             f'{i}    uint32_t gbt_prev = ctx->host_return_target, gbt_pc0 = (uint32_t)ctx->r22, gbt_op = (uint32_t)ctx->r14 & 0xFFu;\n'
-            f'{i}    ctx->host_return_target = 0x8150A584u; ps2_gbt_depth++;\n'
+            f'{i}    ctx->host_return_target = 0x8150A854u; ps2_gbt_depth++;\n'
             f'{i}    LOOKUP_FUNC(ctx->r31)(rdram, ctx);\n'
             f'{i}    ps2_gbt_depth--; ctx->host_return_target = gbt_prev;\n'
             f'{i}    if (ctx->tailcall_pending) {{\n'
-            f'{i}        if (ctx->tailcall_target != 0x8150A584u) return;\n'
+            f'{i}        if (ctx->tailcall_target != 0x8150A854u) return;\n'
             f'{i}        ctx->tailcall_pending = 0; ctx->tailcall_target = 0; ctx->tailcall_func = 0;\n'
             f'{i}    }}\n'
             f'{i}    if ((uint32_t)ctx->r22 < gbt_pc0 || gbt_op == 0x76u) ps2_gbt_loop(ctx, gbt_op, gbt_pc0);\n'
             f'{i}    if (ps2_gbt_run(rdram, ctx)) return;\n'
             f'{i}}}\n')
-LOOP_GOTO = 'goto L_8150A584;'
-LOOP_GOTO_GUARDED = '{ if (ctx->host_return_target == 0x8150A584u) return; goto L_8150A584; }'
+LOOP_GOTO = 'goto L_8150A854;'
+LOOP_GOTO_GUARDED = '{ if (ctx->host_return_target == 0x8150A854u) return; goto L_8150A854; }'
 direct = guarded = 0
 for path in files:
     text = path.read_text()
-    if '0x8150A584u' not in text:
+    if '0x8150A854u' not in text:
         continue
     parts = re.split(r'(?=^RECOMP_FUNC void )', text, flags=re.M)
     for i, f in enumerate(parts):
@@ -190,7 +176,7 @@ for path in files:
             continue
         f, n = JALR_SITE.subn(direct_call, f)
         direct += n
-        if 'host_return_target == 0x8150A584u) return; goto L_8150A584;' not in f:
+        if 'host_return_target == 0x8150A854u) return; goto L_8150A854;' not in f:
             guarded += f.count(LOOP_GOTO)
             f = f.replace(LOOP_GOTO, LOOP_GOTO_GUARDED)
         parts[i] = f
@@ -273,17 +259,16 @@ listing = sorted(p.name for p in gen.glob('funcs_*.c'))
 # Alias de despacho que N64Recomp genera para módulos sintetizados (p. ej. frag_81500000).
 if (gen / 'dispatch_aliases.c').exists() and 'dispatch_alias' in (gen / 'dispatch_aliases.c').read_text():
     listing.append('dispatch_aliases.c')
-listing.append('jp_stubs.c')   # versión JP: _original de funciones USA que no existen
 (gen / 'files.txt').write_text('\n'.join(listing) + '\n')
 print(len(listing), 'archivos generados')
 # GB Tower: las esperas de SIG3 ceden como el bucle Idle en vez de girar sobre
-# checkpoints (ps2_gbt_spin_idle, runtime.c): 0x8150B458 al acabar cada cuadro
+# checkpoints (ps2_gbt_spin_idle, runtime.c): 0x8150B728 al acabar cada cuadro
 # y 0x81508524 con el núcleo GB en pausa (el menú del C-stick arriba).
 spin = 0
 for path in files:
     text = path.read_text()
     new = text
-    for pc in ('8150B45C', '815082DC'):   # JP (USA 8150B72C, 81508528)
+    for pc in ('8150B72C', '81508528'):
         old = f'RECOMP_LOOP_CHECKPOINT_VRAM(0x{pc}u)'
         spin += new.count(old)
         new = new.replace(old, f'ps2_gbt_spin_idle(0x{pc}u);')
@@ -292,13 +277,12 @@ for path in files:
 if spin:
     print(spin, 'esperas de SIG3 del GB Tower como ociosas')
 # GB Tower: con Gambatte arrancado (ps2_gbnative), la torre sigue (marco, barra
-# "Loading...", reloj) pero sin su CPU GB: en 0x81508250 lee el byte del menú
-# (sección + 0x2FC82) y, si no es 0, no llama a 0x81509CE4 (la porción de CPU
+# "Loading...", reloj) pero sin su CPU GB: en 0x81508490 lee el byte del menú
+# (sección + 0x2FC82) y, si no es 0, no llama a 0x81509FB4 (la porción de CPU
 # GB del cuadro) y solo espera la tarea RSP anterior, como con el menú abierto.
 # ps2_gbt_cpu_paused (runtime.c) toma ese mismo camino sin abrir el menú.
-# JP: el byte del menú está en + 0x2F9C4 y se lee en $t9 (r25) en 0x81508244.
-GBT_PAUSE_OLD = '    ctx->r25 = MEM_BU(ctx->r25, (int16_t)RELOC_LO16(276, 0X2F9C4));\n    // 0x81508248: bne'
-GBT_PAUSE_NEW = '    ctx->r25 = MEM_BU(ctx->r25, (int16_t)RELOC_LO16(276, 0X2F9C4));\n    if (ps2_gbt_cpu_paused) ctx->r25 = 1;\n    // 0x81508248: bne'
+GBT_PAUSE_OLD = '    ctx->r12 = MEM_BU(ctx->r12, (int16_t)RELOC_LO16(276, 0X2FC82));\n    // 0x81508494: bne'
+GBT_PAUSE_NEW = '    ctx->r12 = MEM_BU(ctx->r12, (int16_t)RELOC_LO16(276, 0X2FC82));\n    if (ps2_gbt_cpu_paused) ctx->r12 = 1;\n    // 0x81508494: bne'
 pause = 0
 for path in files:
     text = path.read_text()

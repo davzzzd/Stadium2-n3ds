@@ -4,13 +4,13 @@
 # Transfer Pak y, sobre todo, código SIN comprimir.
 
 BasicInfo:
-  Title                   : "PSTADIUM2J"
-  ProductCode             : "CTR-P-PKSJ"
+  Title                   : "PSTADIUM2"
+  ProductCode             : "CTR-P-PKS2"
   Logo                    : Nintendo
 
 TitleInfo:
   Category                : Application
-  UniqueId                : 0xFF3D3   # versión japonesa (la USA es 0xFF3D2)
+  UniqueId                : 0xFF3D2
 
 Option:
   UseOnSD                 : true

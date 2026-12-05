@@ -10,8 +10,6 @@ bool ps2_vc_matches_rom(uint64_t title, const PsrGbInfo *rom);
 /* One of the official title IDs above. Other titles (injected VC) are told
  * apart by the ROM inside their RomFS (ps2_vc_rom_info). */
 bool ps2_vc_official(uint64_t title);
-/* Versión japonesa: el juego de una VC japonesa (PSR_GB_UNKNOWN si no lo es). */
-PsrGbGame ps2_vc_jp_game(uint64_t title);
 /* An English RBY/GSC ROM: the only kind accepted from an injected title. */
 bool ps2_vc_rom_english(const PsrGbInfo *rom);
 /* The game of an injected title, once its RomFS ROM was checked, so the GSC

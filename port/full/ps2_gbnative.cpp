@@ -61,6 +61,7 @@ unsigned frames_run;             /* cuadros de Game Boy desde que arrancó el n�
 unsigned border_at;              /* el cuadro en que el juego manda su borde (cartuchos de GBC) */
 unsigned shown_version, fade_left; /* el borde a la vista y los cuadros de fundido que faltan */
 bool border_held;                /* arranque directo: la torre aún dibuja su marco */
+bool border_expected;            /* el cartucho tiene Super Game Boy: su borde llegará */
 /* ps2_gbn_autosave: la SRAM de Gambatte vista la última vez y cuántas llamadas
  * lleva sin cambiar desde que cambió. */
 uint8_t autosave_seen[SRAM_MAX];
@@ -214,7 +215,9 @@ extern "C" bool ps2_gbn_start(uint8_t *rdram, void (*log)(const char *)) {
         while (k < 0x150 && rb(rdram, page0 + k) == rom[k]) k++;
         if (k < 0x150) continue;
         const uint32_t sram = find_guest_sram(rdram, state, ram, ram_size);
-        if (!sram) { say("GB nativo: la SRAM del GB Tower no coincide con la del Pak %u; sigue su emulador", i + 1); return false; }
+        /* Con dos cartuchos del mismo juego (P1 y P2) el título no basta: el
+         * de la torre es el de la SRAM que coincide. */
+        if (!sram) { say("GB nativo: la SRAM del GB Tower no coincide con la del Pak %u", i + 1); continue; }
         /* Como el GB Tower: los cartuchos con Super Game Boy (cabecera 0x146 = 3
          * y licencia 0x33) muestran su borde. Los que también son de GBC
          * (Amarillo, Oro, Plata) se juegan en GBC con sus colores, como la
@@ -226,6 +229,7 @@ extern "C" bool ps2_gbn_start(uint8_t *rdram, void (*log)(const char *)) {
         const bool sgb = has_sgb && !(rom[0x143] & 0x80);
         ps2_sgb_clear();
         border_at = 0; frames_run = 0; shown_version = 0; fade_left = 0;
+        border_expected = has_sgb;
         if (has_sgb && !sgb) border_from_sgb(rom, rom_size, ram, ram_size);
         gambatte::GB *g = gbn_take();
         g->setInputGetter(&input);
@@ -320,8 +324,11 @@ void put_frame(uint8_t *rdram, uint32_t framebuffer, const uint16_t *src, unsign
         for (unsigned x = 0; x < 320; x++)
             if (!gb_screen(x, y)) wh(rdram, framebuffer + (y * 320u + x) * 2u, darken(src[y * 320 + x], fade));
 }
+void bar_draw(uint8_t *rdram, uint32_t framebuffer, bool game_on);
+void bar_fade(void);
+void bar_dirty(void);
 }
-extern "C" void ps2_gbn_frame_dirty(void) { std::memset(border_drawn, 0, sizeof border_drawn); }
+extern "C" void ps2_gbn_frame_dirty(void) { std::memset(border_drawn, 0, sizeof border_drawn); bar_dirty(); }
 
 extern "C" void ps2_gbn_paint_border(uint8_t *rdram, uint32_t framebuffer, const uint8_t *tower_frame) {
     if (!gb || !shown_version || !framebuffer) return;
@@ -395,6 +402,7 @@ extern "C" void ps2_gbn_draw(uint8_t *rdram, uint32_t framebuffer) {
         }, nullptr);
         fade_left = 2 * FADE;
         std::memset(border_drawn, 0, sizeof border_drawn);
+        if (version) bar_fade();   /* la barra de la torre se funde con el marco */
     }
     if (fade_left) {
         fade_left--;
@@ -409,6 +417,7 @@ extern "C" void ps2_gbn_draw(uint8_t *rdram, uint32_t framebuffer) {
             border_drawn[i].version = shown_version;
         }
     }
+    bar_draw(rdram, framebuffer, game_on);
     if (ps2_sgb_enabled()) {
         /* MASK_EN congelada: se sigue mostrando la última imagen. */
         static uint8_t shown[160 * 144];
@@ -439,15 +448,26 @@ extern "C" void ps2_gbn_draw(uint8_t *rdram, uint32_t framebuffer) {
  * carga, "Cargando..." en las filas 193-208 (x 78-206), encima del rótulo GAME
  * BOY; luego "a Menú" en las 209-223 (x 110-174; "to Menu" en inglés, x 107-178: se toma 96-189), encima del logotipo. Se
  * guarda la franja 193-223 vista con la primera y, cuando aparece la segunda,
- * su zona se repinta con lo guardado: el marco queda sin ninguna barra. */
+ * su zona se repinta con lo guardado: el marco queda sin ninguna barra.
+ *
+ * En el arranque directo, la barra "Cargando..." baja una fila cada cuadro de
+ * la torre hasta las filas 207-223 y, en el cuadro siguiente, pasa a ser
+ * "a Menú" (más ancha si hay velocidades). Se vigila la bajada (bar_track) y
+ * se compone la barra ya abajo (bar): la última imagen de la barra bajando,
+ * movida a su sitio, sobre el marco de la primera imagen con la barra abajo.
+ * Esa barra se queda en el marco al parar la N64 y hasta el fundido al borde
+ * del Super Game Boy; sin borde (Cristal) se quita al acabar la ROM de arranque
+ * de Gambatte, como la torre la quita al acabar la suya (clean_band). */
 namespace {
-enum { BAND_X0 = 70, BAND_X1 = 230, BAND_Y0 = 193, BAND_Y1 = 224, BAND_W = BAND_X1 - BAND_X0,
-       LOAD_X0 = 78, LOAD_X1 = 207, LOAD_Y1 = 209, MENU_X0 = 96, MENU_X1 = 190, MENU_Y0 = 209 };
-uint16_t band[(BAND_Y1 - BAND_Y0) * BAND_W];
+enum { BAND_X0 = 70, BAND_X1 = 230, BAND_Y0 = 193, BAND_Y1 = 224, BAND_W = BAND_X1 - BAND_X0, BAND_PIXELS = (BAND_Y1 - BAND_Y0) * BAND_W,
+       LOAD_X0 = 78, LOAD_X1 = 207, LOAD_Y1 = 209, MENU_X0 = 96, MENU_X1 = 190, MENU_Y0 = 209,
+       LOW_H = 17, LOW_Y0 = BAND_Y1 - LOW_H };
+uint16_t band[BAND_PIXELS];
 bool band_saved;
 inline uint16_t rh(const uint8_t *m, uint32_t a) { uint16_t v; std::memcpy(&v, m + ((a & 0x7ffffeu) ^ 2u), 2); return v; }
 inline uint32_t px(uint32_t fb, unsigned x, unsigned y) { return fb + (y * 320u + x) * 2u; }
 inline uint16_t &saved(unsigned x, unsigned y) { return band[(y - BAND_Y0) * BAND_W + x - BAND_X0]; }
+inline unsigned at(unsigned x, unsigned y) { return (y - BAND_Y0) * BAND_W + x - BAND_X0; }
 /* Píxeles del rectángulo distintos de la franja guardada. */
 unsigned changed(const uint8_t *m, uint32_t fb, unsigned x0, unsigned x1, unsigned y0, unsigned y1) {
     unsigned n = 0;
@@ -468,8 +488,95 @@ void save_band(const uint8_t *m, uint32_t fb) {
     top_sum = top_of(m, fb);
     band_saved = true;
 }
+
+/* La barra que baja: cand es la última imagen de la franja con "Cargando..."
+ * bajando, con el borde de abajo de la barra en la fila cand_bottom (-1:
+ * ninguna aún) y sus columnas en [bar_x0, bar_x1). */
+uint16_t cand[BAND_PIXELS], bar[BAND_PIXELS], clean_band[BAND_PIXELS];
+int cand_bottom = -1;
+unsigned bar_x0, bar_x1;
+bool bar_ready;
+enum { BAR_NONE, BAR_KEPT, BAR_GONE } bar_mode;   /* tras parar la N64 */
+uint32_t bar_cleaned[2];   /* framebuffers ya sin la barra (BAR_GONE) */
+
+/* La última fila (desde LOAD_Y1) en que la imagen difiere de la franja
+ * guardada, o -1. */
+int bottom_of(const uint8_t *m, uint32_t fb) {
+    for (int y = BAND_Y1 - 1; y >= LOAD_Y1; y--)
+        for (unsigned x = LOAD_X0; x < LOAD_X1; x++)
+            if (rh(m, px(fb, x, (unsigned)y)) != saved(x, (unsigned)y)) return y;
+    return -1;
 }
-extern "C" void ps2_gbn_frame_reset(void) { band_saved = false; top_stable = 0; }
+/* Píxeles de la barra de cand distintos en la imagen, bajada shift filas. */
+unsigned cand_mismatch(const uint8_t *m, uint32_t fb, unsigned shift) {
+    unsigned n = 0;
+    for (unsigned y = (unsigned)cand_bottom + 1 - LOW_H; y <= (unsigned)cand_bottom; y++)
+        for (unsigned x = bar_x0; x < bar_x1; x++) n += rh(m, px(fb, x, y + shift)) != cand[at(x, y)];
+    return n;
+}
+void take_cand(const uint8_t *m, uint32_t fb, int bottom) {
+    for (unsigned y = BAND_Y0; y < BAND_Y1; y++)
+        for (unsigned x = BAND_X0; x < BAND_X1; x++) cand[at(x, y)] = rh(m, px(fb, x, y));
+    cand_bottom = bottom;
+    /* Columnas de la barra: las que difieren de lo guardado bajo la fila LOAD_Y1. */
+    bar_x0 = LOAD_X1; bar_x1 = LOAD_X0;
+    for (unsigned y = LOAD_Y1; y <= (unsigned)bottom; y++)
+        for (unsigned x = LOAD_X0; x < LOAD_X1; x++)
+            if (cand[at(x, y)] != saved(x, y)) { if (x < bar_x0) bar_x0 = x; if (x + 1 > bar_x1) bar_x1 = x + 1; }
+}
+/* fb tiene la barra abajo (la de carga ya en su sitio, o la siguiente). */
+void compose(const uint8_t *m, uint32_t fb) {
+    const unsigned shift = (unsigned)(BAND_Y1 - 1 - cand_bottom);
+    for (unsigned y = BAND_Y0; y < BAND_Y1; y++)
+        for (unsigned x = BAND_X0; x < BAND_X1; x++) bar[at(x, y)] = clean_band[at(x, y)] = rh(m, px(fb, x, y));
+    for (unsigned y = LOW_Y0; y < BAND_Y1; y++)
+        for (unsigned x = LOAD_X0; x < LOAD_X1; x++) {
+            const bool in_bar = x >= bar_x0 && x < bar_x1;
+            /* Fuera de las columnas de la barra lo guardado está limpio en todas
+             * las filas; dentro, desde LOAD_Y1 (la barra de carga estaba arriba). */
+            clean_band[at(x, y)] = in_bar && y < LOAD_Y1 ? saved(bar_x0 - 1, y) : saved(x, y);
+            bar[at(x, y)] = in_bar ? cand[at(x, y - shift)] : clean_band[at(x, y)];
+        }
+    bar_ready = true;
+}
+/* Una imagen de la torre con la franja guardada y la pantalla quieta. */
+void bar_track(const uint8_t *m, uint32_t fb) {
+    if (bar_ready) return;
+    const int bottom = bottom_of(m, fb);
+    if (bottom < 0) return;
+    if (cand_bottom < 0) {
+        /* Ya abajo sin haberla visto bajar: no es la de carga (Rojo, Azul). */
+        if (bottom < BAND_Y1 - 1) take_cand(m, fb, bottom);
+        return;
+    }
+    if (bottom < cand_bottom) return;
+    /* La misma barra, más abajo (los iconos se animan: se tolera un cuarto). */
+    const bool same = cand_mismatch(m, fb, (unsigned)(bottom - cand_bottom)) <= (bar_x1 - bar_x0) * LOW_H / 4;
+    if (same) take_cand(m, fb, bottom);
+    if (bottom == BAND_Y1 - 1) compose(m, fb);
+}
+void paint_band(uint8_t *m, uint32_t fb, const uint16_t *src) {
+    for (unsigned y = BAND_Y0; y < BAND_Y1; y++)
+        for (unsigned x = BAND_X0; x < BAND_X1; x++) wh(m, px(fb, x, y), src[at(x, y)]);
+}
+void bar_dirty(void) { bar_cleaned[0] = bar_cleaned[1] = 0; }
+void bar_fade(void) { if (bar_mode == BAR_KEPT) bar_mode = BAR_GONE; }
+/* Cada imagen de Gambatte tras parar la N64: sin borde que llegue, la barra
+ * se va al acabar la ROM de arranque (o, si el borde no llega en 5 s, igual);
+ * ya quitada, se repinta el marco limpio una vez en cada framebuffer (vuelve
+ * con el marco guardado tras el menú de la torre). */
+void bar_draw(uint8_t *rdram, uint32_t framebuffer, bool game_on) {
+    if (bar_mode == BAR_KEPT && game_on && (!border_expected || frames_run >= bios_frames + 300)) bar_mode = BAR_GONE;
+    if (bar_mode != BAR_GONE || shown_version || fade_left || !framebuffer) return;
+    if (bar_cleaned[0] == framebuffer || bar_cleaned[1] == framebuffer) return;
+    paint_band(rdram, framebuffer, clean_band);
+    bar_cleaned[bar_cleaned[0] ? 1 : 0] = framebuffer;
+}
+}
+extern "C" void ps2_gbn_frame_reset(void) {
+    band_saved = false; top_stable = 0;
+    cand_bottom = -1; bar_ready = false; bar_mode = BAR_NONE; bar_dirty();
+}
 extern "C" unsigned ps2_gbn_frame_stable(void) { return top_stable; }
 extern "C" bool ps2_gbn_frame_watch(const uint8_t *rdram, uint32_t fb) {
     if (!fb) return false;
@@ -481,16 +588,25 @@ extern "C" bool ps2_gbn_frame_watch(const uint8_t *rdram, uint32_t fb) {
      * logotipo sigue igual (iconos animados de la barra), no a media bajada. */
     if (top_of(rdram, fb) != top_sum) { save_band(rdram, fb); top_stable = 0; return false; }
     top_stable++;
+    bar_track(rdram, fb);
+    if (bar_ready) return true;   /* la barra de carga, abajo: se queda (ps2_gbn_frame_clean) */
     const unsigned load = changed(rdram, fb, LOAD_X0, LOAD_X1, BAND_Y0, LOAD_Y1);
     const unsigned menu = changed(rdram, fb, MENU_X0, MENU_X1, MENU_Y0, BAND_Y1);
     const unsigned outside = changed(rdram, fb, BAND_X0, LOAD_X0, BAND_Y0, BAND_Y1) + changed(rdram, fb, LOAD_X1, BAND_X1, BAND_Y0, BAND_Y1) +
                              changed(rdram, fb, LOAD_X0, MENU_X0, MENU_Y0, BAND_Y1) + changed(rdram, fb, MENU_X1, LOAD_X1, MENU_Y0, BAND_Y1);
     if (!outside && load > (LOAD_X1 - LOAD_X0) * (LOAD_Y1 - BAND_Y0) / 4 && menu > (MENU_X1 - MENU_X0) * (BAND_Y1 - MENU_Y0) / 4) return true;
-    if (!menu) save_band(rdram, fb);
+    if (!menu && cand_bottom < 0) save_band(rdram, fb);
     return false;
 }
 extern "C" void ps2_gbn_frame_clean(uint8_t *rdram, uint32_t fb) {
     if (!band_saved) return;
+    /* Arranque directo con la bajada vista: la barra de carga, abajo, hasta el
+     * borde o el fin de la ROM de arranque (bar_draw); después, sin barra. */
+    if (bar_ready) {
+        if (bar_mode == BAR_NONE) bar_mode = BAR_KEPT;
+        paint_band(rdram, fb, bar_mode == BAR_KEPT ? bar : clean_band);
+        return;
+    }
     /* El borde de arriba de "a Menú" pisa la fila 208, que en la de carga
      * también estaba tapada: es el filo del marco, del mismo color a su lado. */
     const uint16_t edge = rh(rdram, px(fb, MENU_X0 - 1, MENU_Y0 - 1));

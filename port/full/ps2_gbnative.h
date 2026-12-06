@@ -43,7 +43,11 @@ void ps2_gbn_draw(uint8_t *rdram, uint32_t framebuffer);
  * el núcleo nativo no usa). Con la N64 parada entre retraces, en cada intento de
  * entrar: watch mira la imagen visible y da true cuando la segunda barra ha
  * sustituido a la primera; clean repinta entonces la zona de la segunda con lo
- * que había debajo. reset al salir del GB Tower. */
+ * que había debajo. reset al salir del GB Tower.
+ * Si watch ha visto bajar "Cargando..." (arranque directo), da true con esa
+ * barra ya abajo y clean la deja pintada ahí: sigue en el marco hasta el
+ * fundido al borde del Super Game Boy o, sin borde, hasta que acaba la ROM de
+ * arranque de Gambatte (ps2_gbn_draw la quita entonces). */
 void ps2_gbn_frame_reset(void);
 bool ps2_gbn_frame_watch(const uint8_t *rdram, uint32_t framebuffer);
 void ps2_gbn_frame_clean(uint8_t *rdram, uint32_t framebuffer);

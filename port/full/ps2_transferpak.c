@@ -33,6 +33,7 @@ typedef struct {
     bool borrowed;                  /* del otro jugador (red): en memoria, no se guarda */
     void *owner; void (*owner_free)(void *);
     uint8_t vc_secure[8];
+    bool read_logged;               /* el registro ya dice que el juego lee este Pak */
 } Slot;
 static Slot slots[SLOTS];
 static Ps2TpakLog logger;
@@ -653,10 +654,8 @@ bool ps2_tpak_init(const char *directory, Ps2TpakLog log) {
         char *key = line + (i ? 5 : 0), *value = strchr(key, '=');
         if (!value) { ok = false; break; }
         *value++ = 0;
-        /* Un solo Transfer Pak propio: el 2 queda libre para el cartucho del
-         * otro jugador en red, y su ROM (2 MiB) no ocupa el montón. Las
-         * líneas pak2_ de una configuración de antes se ignoran. */
-        if (i == 1) continue;
+        /* pak2_: el Transfer Pak del mando 2 (P2) del modo de un jugador. En
+         * red cada consola pone uno solo; el menú pide quitar el otro. */
         if (!strcmp(key, "writeback") && i == 0) {
             if (strcmp(value, "0") && strcmp(value, "1")) ok = false;
             else writeback = value[0] == '1';
@@ -712,6 +711,8 @@ int32_t ps2_tpak_read(int channel, uint16_t block, uint8_t out[32]) {
     if (!out || block >= 0x800) return 5;
     Slot *s = &slots[channel];
     if (s->cart.rtc_present) psr_gbcart_rtc_advance(&s->cart, wall_seconds());
+    /* Una vez por conexión: con P1 y P2, el registro dice que el juego ve cada uno. */
+    if (!s->read_logged) { s->read_logged = true; message("TPAK %d: el juego lee el Pak (%s)", channel+1, s->info.title); }
     ++stats.reads; psr_tpak_read_block(&s->pak, block, out); return 0;
 }
 int32_t ps2_tpak_write(int channel, uint16_t block, const uint8_t in[32]) {

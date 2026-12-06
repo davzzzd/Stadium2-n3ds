@@ -15,6 +15,7 @@
 #include "psr_tpak_ui.h"
 #include "ps2_tpak_images.h"
 #include "ps2_tpak_trainers.h"
+#include "ps2_tpak_badges.h"
 #include "ps2_net_icons.h"
 #include "ps2_tick_icon.h"
 #include "ps2_stickers.h"
@@ -148,7 +149,11 @@ typedef struct {
     bool searching;
     float resume_slide;    /* START al empezar: el ▶ sale por la derecha (0 en su sitio, 1 fuera) */
     int slot;              /* Pak que se configura: 0 mando 1, 1 mando 2 */
-    int slot_game[2];      /* juego de cada Transfer Pak, -1 vacío */
+    int slot_game[2];      /* juego de cada Transfer Pak (P1, P2), -1 vacío: sus insignias en el carrusel */
+    int pak_add;           /* Pak (0 P1, 1 P2) al que A conecta el del centro; -1 si A lo retira o no hay sitio */
+    int pak_remove;        /* Pak del que B lo retira; -1 si no está */
+    bool paks_full;        /* P1 y P2 con otros juegos: hay que retirar uno */
+    bool net_two_paks;     /* P1 y P2 conectados fuera de una sesión: el netplay pide quitar uno */
     int selected;          /* 0..5: Red, Blue, Yellow, Gold, Silver, Crystal, en el centro */
     float scroll;          /* posición del carrusel, 0..5 (fraccionaria al moverse) */
     int focus;             /* TPAK_ID_* con el cursor */
@@ -630,9 +635,22 @@ static void tpak_draw_tabs(const TpakView* v) {
         tpak_mask(false,r.x+(r.w-n)/2,r.y+(r.h-n)/2+dy,n,tpak_tab_icon(id),0x2a1408);   /* centrado en la cara */
     }
 }
+/* Las insignias P1 y P2 del Pak al que está conectado cada cartucho, sobre su
+ * etiqueta: una sola, centrada; las dos, una al lado de la otra (P1 a la
+ * izquierda). Crecen y se desvanecen con el cartucho. */
+static void tpak_draw_badges(const TpakView* v,int game,float x,float y,float w,float h,unsigned alpha) {
+    const bool on[2]={v->slot_game[0]==game,v->slot_game[1]==game};
+    if(!on[0]&&!on[1])return;
+    const float d=w*0.38f,cy=y+h*0.50f;
+    for(int k=0;k<2;++k) {
+        if(!on[k])continue;
+        const float cx=x+w*(on[0]&&on[1]?(k?0.705f:0.295f):0.5f);
+        tpak_image_scaled(false,cx-d*0.5f,cy-d*0.5f,d,d,TPAK_BADGE,TPAK_BADGE,tpak_badge_rgba[k],alpha,TPAK_CAR_CLIP0,TPAK_CAR_CLIP1);
+    }
+}
 static void tpak_draw_carousel(const TpakView* v) {
     /* Sin tarjeta: los cartuchos sobre el negro. */
-    const int sel=v->selected,there=v->slot_game[1-v->slot];
+    const int sel=v->selected;
     /* Las cuatro esquinas del cursor alrededor del cartucho del centro; con
      * el foco laten hacia fuera y hacia dentro (tpak_cursor_pulse). */
     {
@@ -653,10 +671,12 @@ static void tpak_draw_carousel(const TpakView* v) {
         const int i=order[k];
         const TpakCarCard c=tpak_car_card(i,v->scroll);
         if(!c.alpha||c.x+c.w<(float)TPAK_CAR_CLIP0||c.x>=(float)TPAK_CAR_CLIP1)continue;
-        const bool dim=!v->rom_found[i]||there==i;
+        const bool dim=!v->rom_found[i];
         const float lift=v->pressed==TPAK_ID_GAME0+i?1.0f:0.0f;
+        const unsigned alpha=dim?c.alpha*100u/255u:c.alpha;
         tpak_image_scaled(false,c.x,c.y+lift,c.w,c.h,TPAK_CART_W,TPAK_CART_H,tpak_cart_rgba[i],
-                          dim?c.alpha*100u/255u:c.alpha,TPAK_CAR_CLIP0,TPAK_CAR_CLIP1);
+                          alpha,TPAK_CAR_CLIP0,TPAK_CAR_CLIP1);
+        tpak_draw_badges(v,i,c.x,c.y+lift,c.w,c.h,alpha);
     }
     /* Flechas como el "▶" de SWITCH. */
     if(sel>0)pg_triangle(false,tpak_prev_rect.x+tpak_prev_rect.w/2+(v->pressed==TPAK_ID_PREV?-1:0),tpak_prev_rect.y+tpak_prev_rect.h/2-6,8,-1,PG_INK);
@@ -687,17 +707,24 @@ static const char* tpak_prompt(const TpakView* v,char* out,size_t size) {
     }
     /* Varias partidas: cuál es la elegida y cómo cambiarla (arriba ya no se dice). */
     if(v->save_count>=2) {
-        if(v->here)snprintf(out,size,tpak_tr("Connected. Save %d of %d. B removes it."),v->save_pick+1,v->save_count);
-        else if(v->slot_game[1-v->slot]==g)snprintf(out,size,tpak_tr("%s is in Pak %d."),tpak_tr(tpak_game_names[g]),2-v->slot);
+        if(v->here)snprintf(out,size,tpak_tr("P%d. Save %d of %d. B removes it."),v->pak_remove+1,v->save_pick+1,v->save_count);
         else if(!v->rom_found[g])return tpak_no_rom(v);
+        else if(v->pak_add>=0)snprintf(out,size,tpak_tr("Save %d of %d. Switch with Y. A connects it as P%d."),v->save_pick+1,v->save_count,v->pak_add+1);
         else snprintf(out,size,tpak_tr("Save %d of %d. Switch with Y."),v->save_pick+1,v->save_count);
         return out;
     }
-    if(v->slot_game[v->slot]==g)return "Connected. Press B to remove it.";
-    if(v->slot_game[1-v->slot]==g){snprintf(out,size,tpak_tr("%s is in Pak %d."),tpak_tr(tpak_game_names[g]),2-v->slot);return out;}
+    /* Conectado: en uno de los dos Paks, en los dos, o con otra partida suya
+     * (otra VC o el .sav) para el que queda libre. */
+    if(v->here&&v->slot_game[0]==g&&v->slot_game[1]==g)return "Connected as P1 and P2. B removes P2.";
+    if(v->here&&v->pak_add>=0) {
+        snprintf(out,size,tpak_tr("Connected as P%d. A connects another save as P%d."),v->pak_remove+1,v->pak_add+1);
+        return out;
+    }
+    if(v->here){snprintf(out,size,tpak_tr("Connected as P%d. Press B to remove it."),v->pak_remove+1);return out;}
     if(!v->rom_found[g])return tpak_no_rom(v);
-    (void)out;(void)size;
-    return "Press A or tap the cartridge to connect.";
+    if(v->paks_full)return "P1 and P2 are in use. Remove one: B on its cartridge.";
+    snprintf(out,size,tpak_tr("Press A or tap the cartridge to connect it as P%d."),(v->pak_add<0?0:v->pak_add)+1);
+    return out;
 }
 /* El texto de la caja de mensajes. Si no cabe, se queda 1,2 s quieto, se va
  * hacia la izquierda y vuelve a entrar por la derecha hasta su sitio. */

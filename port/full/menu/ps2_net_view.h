@@ -870,7 +870,11 @@ static void tpak_net_draw_top(const TpakView* v) {
         else if(!v->net_online)help=NULL;   /* sin red: solo el estado */
         else if(v->net_focus<0||v->net_focus>2)help="Disable closes the connection.";
         else help=about[v->net_focus];
-        if(help)pix_paragraph_n(true,c.x+12,y,c.w-24,h1+3,3,help,WIN_INK,1,tpak_typed(help,v->ms));
+        /* El netplay usa un solo Pak por consola: con P1 y P2, que se quite uno
+         * antes de crear una sala o entrar en una (net_begin no deja). */
+        const bool two=v->net_two_paks&&!notice;
+        if(two)help="Netplay uses one Transfer Pak. Remove P1 or P2 in the cartridge tab first.";
+        if(help)pix_paragraph_n(true,c.x+12,y,c.w-24,h1+3,3,help,two?WIN_WARN:WIN_INK,1,two?100000u:tpak_typed(help,v->ms));
         tpak_hints(true,200,TPAK_HINT_Y_TOP,"X:Set server");   /* A y B: las tarjetas y las pestañas ya lo dicen */
     }
         break;

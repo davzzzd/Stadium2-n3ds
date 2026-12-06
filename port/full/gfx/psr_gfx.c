@@ -311,8 +311,15 @@ static void matrix(uint32_t a,unsigned flags) {
     /* m[11] is row 2, column 3: -1 under perspective (w = -z), 0 otherwise. */
     if((flags&4)&&(flags&2)) projection_perspective=m[11]<-0.99f&&m[11]>-1.01f;
     if(!(flags&4) && (flags&1)) {
-        if(s.sp==31) { cut_at(PSR_CUT_MATRIX_STACK,a,flags); return; }
-        memcpy(s.model[s.sp+1],s.model[s.sp],64); ++s.sp;
+        /* F3DEX2 never checks a push: it writes the matrix past its 1 KiB
+         * RDRAM stack and goes on. The cup-clear ceremony (fragment67) pushes
+         * once per sparkle without popping, so the stack filled up before the
+         * texture rectangles of its title and CLEAR! at the end of the list;
+         * cutting the task there lost them. A full stack drops its deepest
+         * level instead: only pops past 31 levels see a different matrix. */
+        if(s.sp==31) memmove(s.model[0],s.model[1],31*64);
+        else ++s.sp;
+        memcpy(s.model[s.sp],s.model[s.sp-1],64);
     }
 #if PSR_INTERP60
     /* A camera: the perspective LOAD and the view MUL after it (psr_interp.h).

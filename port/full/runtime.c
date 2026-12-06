@@ -1076,7 +1076,82 @@ HLE(osCartRomInit) {
 /* ---------- interrupciones y caché ---------- */
 HLE(__osDisableInt) { (void)rdram; RET(ctx->status_reg & 1u); ctx->status_reg &= ~1u; }
 HLE(__osRestoreInt) { (void)rdram; ctx->status_reg |= U32(ctx->r4) & 1u; }
-HLE(osSetIntMask) { (void)rdram; uint32_t old = int_mask; int_mask = U32(ctx->r4); RET(old); }
+HLE(osSetIntMask) {
+    (void)rdram;
+#ifndef __3DS__
+    /* PS2FULL_GAME_MODE=de:a[,de:a...]: pruebas en PC. Game_Thread lee el modo
+     * (D_8009DE94) con func_80064C20, que lo guarda en sp+0x18 antes de esta
+     * llamada; la primera vez que vale «de» se cambia por «a» (p. ej. 3:1 entra
+     * al menú de depuración en vez del menú principal). */
+    if (U32(ctx->r31) == 0x80064C34u && getenv("PS2FULL_GAME_MODE")) {
+        static unsigned used;
+        uint32_t sp = U32(ctx->r29), mode = rd(sp + 0x18);
+        printf("[modo] lee %u\n", mode);
+        /* PS2FULL_GAME_DEBUG=modo:caso:arg: al leer ese modo, llama una vez a
+         * func_80065220 (la rama «dbug» del bucle del título) con ese caso;
+         * 10/12/15/16 abren fragment67 (ceremonias de copa ganada). */
+        static int dbg_done;
+        unsigned dm, dc, da;
+        if (!dbg_done && getenv("PS2FULL_GAME_DEBUG") && sscanf(getenv("PS2FULL_GAME_DEBUG"), "%u:%u:%u", &dm, &dc, &da) == 3 && mode == dm) {
+            dbg_done = 1;
+            recomp_context saved = *ctx;
+            printf("[modo] dbug caso %u arg %u\n", dc, da);
+            /* PS2FULL_GAME_POKE16=desp:valor,...: medias palabras del bloque de
+             * combate (*D_8009DF70) antes de la llamada (copa, rango...). */
+            uint32_t blk = rd(0x8009DF70u);
+            if (blk) {
+                printf("[modo] D_8009DF70 = %08X:", blk);
+                for (unsigned i = 0; i < 0x30; i += 4) printf(" %08X", rd(blk + i));
+                printf("\n");
+                const char *q = getenv("PS2FULL_GAME_POKE16");
+                unsigned o, v; int n;
+                while (q && sscanf(q, "%x:%x%n", &o, &v, &n) == 2) {
+                    uint32_t a = blk + o, w = rd(a & ~3u);
+                    w = (a & 2) ? (w & 0xFFFF0000u) | v : (w & 0xFFFFu) | v << 16;
+                    wr(a & ~3u, w); q += n; if (*q == ',') q++;
+                }
+            }
+            ctx->r4 = (gpr)dc; ctx->r5 = (gpr)da; ctx->r29 = (gpr)(int32_t)(sp - 0x40);
+            ctx->host_return_target = U32(ctx->r31);
+            /* PS2FULL_GAME_CUP=h0:h2[:h4]: en vez de la rama dbug, la ceremonia
+             * de copa ganada (func_8006C714 + fragment67 tipo 1) con esas medias
+             * palabras al principio del bloque que recibe. */
+            unsigned c0, c2, c4 = 0x10000;
+            if (getenv("PS2FULL_GAME_CUP") && sscanf(getenv("PS2FULL_GAME_CUP"), "%x:%x:%x", &c0, &c2, &c4) >= 2) {
+                ctx->r4 = 0xA; ctx->r5 = 0; ctx->r6 = 0;
+                func_800354B4(rdram, ctx);
+                ctx->r29 = (gpr)(int32_t)(sp - 0x40);
+                func_8006C714(rdram, ctx);
+                uint32_t blk = U32(ctx->r2);
+                wr(blk, c0 << 16 | c2);
+                if (c4 <= 0xFFFF) wr(blk + 4, (rd(blk + 4) & 0xFFFFu) | c4 << 16);
+                printf("[modo] ceremonia: bloque %08X:", blk);
+                for (unsigned i = 0; i < 0x10; i += 4) printf(" %08X", rd(blk + i));
+                printf("\n");
+                ctx->r29 = (gpr)(int32_t)(sp - 0x40);
+                wr(sp - 0x40 + 0x10, blk);
+                ctx->r4 = 0x19; ctx->r5 = 0x33CB00; ctx->r6 = 0x357D20; ctx->r7 = 1;
+                func_80064CE8(rdram, ctx);
+            } else
+            func_80065220(rdram, ctx);
+            if (ctx->tailcall_pending) recomp_handle_tailcalls(rdram, ctx);
+            printf("[modo] dbug terminado\n");
+            *ctx = saved;
+        }
+        const char *p = getenv("PS2FULL_GAME_MODE");
+        for (unsigned i = 0; p && *p && i < 16; i++) {
+            unsigned from, to; int n = 0;
+            if (sscanf(p, "%u:%u%n", &from, &to, &n) != 2) break;
+            if (!(used & 1u << i) && mode == from) {
+                used |= 1u << i; wr(sp + 0x18, to); wr(0x8009DE94u, to);
+                printf("[modo] %u -> %u\n", from, to); break;
+            }
+            p += n; if (*p == ',') p++;
+        }
+    }
+#endif
+    uint32_t old = int_mask; int_mask = U32(ctx->r4); RET(old);
+}
 HLE(__osSetFpcCsr) {
     (void)rdram; RET(get_cop1_cs()); set_cop1_cs(U32(ctx->r4));
     if (current) current->fpcsr = U32(ctx->r4);

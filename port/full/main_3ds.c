@@ -17,6 +17,7 @@
 #include "ps2_gbnative.h"
 #include "ps2_net.h"
 #include "ps2_netstate.h"
+#include "ps2_rom_check.h"
 #include "ps2_loading.h"
 /* gfx3ds_glue.c: carpeta dump/DDMMAAAAHHMM nueva, y la actual (psr_gpu). */
 const char *ps2_dump_folder_new(void);
@@ -2005,6 +2006,7 @@ static void input(void) {
  * pulsar Start game el juego arranca tras el fundido sin otra espera. */
 static Ps2Rom rom;
 static volatile bool rom_ok, rom_done;
+static const char *rom_problem;   /* por qué la ROM elegida no vale (ps2_rom_check) */
 static void *rom_extra;
 static void *rom_kept_cache;   /* la caché del idioma anterior, para el nuevo */
 static size_t rom_kept_bytes;
@@ -2013,7 +2015,9 @@ static void rom_load_worker(void *arg) {
     logline("ROM: %s\n", rom_file);
     rom_archives_read();
     uint8_t *ram = arg;
-    bool ok = ram && ps2_rom_init(&rom) && ps2_rom_add(&rom, rom_file, 0, 0x04000000u);
+    rom_problem = ps2_rom_check(rom_file, rom_language);
+    if (rom_problem) logline("ROM: %s %s\n", rom_file + sizeof DIR - 1, rom_problem);
+    bool ok = ram && !rom_problem && ps2_rom_init(&rom) && ps2_rom_add(&rom, rom_file, 0, 0x04000000u);
     /* 24 MiB de caché de la ROM: cada lectura de la SD cuesta milisegundos. */
     if (ok) {
         unsigned mib = 0;
@@ -2723,6 +2727,8 @@ int main(int argc, char **argv) {
     else ok = false;
     if (!ok) ps2_loading_stop();   /* el juego no va a dibujar */
     if (!flash_ready) screen_msg("No se pudo cargar stadium2.fla.\nRevisa dump/full-diagnostic.log.\n");
+    else if (!ok && rom_problem && strcmp(rom_problem, "not found."))
+        screen_msg("%s %s\n", rom_file + sizeof DIR - 1, rom_problem);
     else if (!ok) screen_msg("No se pudo preparar el ROM.\nCopia %s a\n" DIR "\n", rom_file + sizeof DIR - 1);
     logline("Inicio: %s\n", ok ? "OK" : "Error de ROM o partida");
     logline("Memoria al empezar: %lu KiB libres en el montón, %lu KiB en el lineal\n", heap_free_kib(), (unsigned long)(linearSpaceFree() >> 10));

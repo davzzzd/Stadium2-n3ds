@@ -18,6 +18,7 @@
 #include "ps2_tpak_menu.h"
 #include "psr_gbcart.h"
 #include "ps2_vc.h"
+#include "../ps2_rom_check.h"
 #include "ps2_transferpak.h"
 #include "gfx/psr_gfx.h"
 #include "gfx/psr_video.h"
@@ -28,7 +29,7 @@
 
 #define MAX_ROMS 32
 #define MAX_VCS 16
-#define MAX_PICKS 3   /* partidas VC de un mismo juego entre las que se elige en el Pak 1 */
+#define MAX_PICKS 3   /* partidas VC de un mismo juego entre las que se elige (Y) */
 #define SLOTS 2
 
 void (*ps2_menu_saves_hold)(bool hold);
@@ -66,7 +67,8 @@ static const int game_ids[6] = { PSR_GB_RED, PSR_GB_BLUE, PSR_GB_YELLOW, PSR_GB_
 
 /* ---- Estado ---------------------------------------------------------------- */
 
-typedef struct { char path[256]; char name[48]; PsrGbInfo info; } RomEntry;
+/* save: su .sav de la SD (ps2_tpak_sd_save_path); sav, si existía al buscar. */
+typedef struct { char path[256]; char name[48]; PsrGbInfo info; char save[256]; bool sav; } RomEntry;
 /* Una partida de la Consola Virtual. Las inyectadas (otro ID de título) se
  * reconocen por la ROM de su RomFS, que tiene que ser inglesa. */
 typedef struct {
@@ -100,6 +102,9 @@ static bool s_start_pending;   /* Start game pulsado con la ROM aún cargándose
 static unsigned s_gb_speed_top;   /* la más alta desbloqueada en la Torre GB (gb_bar_key) */
 static bool s_quick_boot;      /* Auto start: el juego empieza sin enseñar el menú */
 static bool s_ptmu, s_mcuhwc;  /* la batería de la consola en el reloj del menú */
+/* Dos Transfer Paks (P1 y P2) desde el mismo carrusel: s_slot es el Pak del
+ * que se habla con el cartucho del centro (el que lo tiene, o al que A lo
+ * conectaría), lo pone slot_follow. El carrusel es uno: s_selected[0]. */
 static unsigned s_slot;
 static int s_selected[SLOTS] = {0, 0};
 static Ps2TpakInfo s_info[SLOTS];
@@ -109,8 +114,7 @@ static int s_nav_focus = 1, s_option_focus, s_nav_direction, s_pressed_button;
 static uint64_t s_nav_repeat_at;
 static bool s_touching;
 static int s_touch_x, s_touch_y, s_touch_last_x, s_touch_last_y;
-#define s_connected (s_info[s_slot].connected)
-#define s_selected_game (s_selected[s_slot])
+#define s_selected_game (s_selected[0])
 
 /* La búsqueda publica bajo s_scan_lock. */
 static LightLock s_scan_lock;
@@ -118,7 +122,7 @@ static RomEntry s_roms[MAX_ROMS];
 static unsigned s_nroms;
 static VcEntry s_vcs[MAX_VCS];
 static unsigned s_nvcs;
-static int s_pick[6];        /* la partida elegida de cada juego en el Pak 1 */
+static int s_pick[6];        /* la partida VC elegida de cada juego (Y) */
 static volatile int s_scan_state;   /* 0 nunca, 1 en marcha, 2 terminada */
 static volatile bool s_scan_cancel, s_scan_cancelled;
 static bool s_scan_applied, s_connect_pending, s_connecting;
@@ -126,7 +130,8 @@ static Thread s_scan_thread;
 
 static void set_status(const char *text) {
     snprintf(s_status, sizeof s_status, "%s", text);
-    s_status_until = (!strcmp(text, "Cartridge connected.") || !strcmp(text, "Cartridge removed.") ||
+    s_status_until = (!strcmp(text, "Connected as P1.") || !strcmp(text, "Connected as P2.") ||
+                      !strcmp(text, "P1 removed.") || !strcmp(text, "P2 removed.") ||
                       !strcmp(text, "ROM and save found.")) ? osGetTime() + 2000u : 0;
     s_status_on_show_ms = 0;
     /* Durante el juego cada mensaje es una burbuja de 3 s desde que se ve. */
@@ -462,6 +467,11 @@ static int vc_entry(uint64_t tid, VcEntry *e) {
  * obliga a abrir la partida de cada título instalado (unos 10 s con muchos);
  * con la caché solo se miran los nuevos. X la ignora y la rehace. */
 static bool s_scan_full;
+/* Más grande que esto no es una VC de Game Boy: las oficiales ocupan 10-12 MiB
+ * instaladas (Rojo 10,1 MiB, Cristal 11,5 MiB) y una inyectada de GBC con ROM de
+ * 8 MiB no pasaría de ~18. El homebrew y las demos pequeñas pesan lo mismo que
+ * una VC, así que no se pueden separar por tamaño: para eso está la caché. */
+#define VC_MAX_INSTALL (UINT64_C(32) << 20)
 static int u64_cmp(const void *a, const void *b) {
     const uint64_t x = *(const uint64_t *)a, y = *(const uint64_t *)b;
     return x < y ? -1 : x > y;
@@ -514,6 +524,8 @@ static void scan_main(void *arg) {
             snprintf(r->path, sizeof r->path, "%s/%s", dir_path, e->d_name);
             if (!read_header(r->path, &r->info) || game_index(r->info.game) < 0) continue;
             snprintf(r->name, sizeof r->name, "%s", e->d_name);
+            struct stat st;
+            r->sav = ps2_tpak_sd_save_path(r->path, r->save, sizeof r->save) && !stat(r->save, &st);
             logf_("TPAK menu: ROM %s: %s, %s", r->path, r->info.title, psr_gb_game_name(r->info.game));
             ++nroms;
         }
@@ -525,6 +537,9 @@ static void scan_main(void *arg) {
     uint64_t t_list = t_roms;
     am = amInit();
     unsigned skipped = 0, unknown = 0;
+    /* Desglose de "titulos" para el registro (ms y cuántos). */
+    uint64_t ms_cache = 0, ms_sizes = 0, ms_save = 0, ms_official = 0, ms_other = 0, t_loop_end = 0;
+    unsigned n_sized = 0, n_titles = 0, n_official = 0, n_other = 0, n_other_no = 0, n_other_unknown = 0, n_large = 0;
     if (R_SUCCEEDED(am)) {
         u32 count = 0;
         if (R_SUCCEEDED(AM_GetTitleCount(MEDIATYPE_SD, &count)) && count) {
@@ -533,9 +548,44 @@ static void scan_main(void *arg) {
             if (ids && known && no && R_SUCCEEDED(AM_GetTitleList(&got, MEDIATYPE_SD, count, ids))) {
                 t_list = osGetTime();
                 /* Los de la caché que ya no están instalados se olvidan al reescribirla. */
+                n_titles = got;
+                uint64_t t_phase = osGetTime();
                 const unsigned cached = s_scan_full ? 0 : vc_cache_load(known, count);
-                unsigned nno = 0;
+                ms_cache = osGetTime() - t_phase; t_phase = osGetTime();
+                /* Filtro previo por tamaño instalado: una VC de Game Boy (la
+                 * oficial o la inyectada) ocupa unos pocos MiB, un juego de 3DS
+                 * casi siempre mucho más. AM da el tamaño sin abrir partidas ni
+                 * RomFS, así que con muchos juegos en la SD la primera búsqueda
+                 * solo mira los títulos pequeños. Pero cuesta ~14 ms por título
+                 * (1,6 s con 114 en la consola, 4,4 s con la precarga de la ROM
+                 * leyendo a la vez): se pide solo para los que se van a mirar
+                 * (las VC oficiales, por su tamaño en el registro, y los que no
+                 * están en la caché). Si AM falla, el tamaño queda a cero y se
+                 * mira todo como antes. */
+                u64 *sizes = calloc(got ? got : 1, sizeof *sizes);
+                u64 *want = malloc((got ? got : 1) * sizeof *want);
+                u32 *want_at = malloc((got ? got : 1) * sizeof *want_at);
+                if (sizes && want && want_at) {
+                    u32 nwant = 0;
+                    for (u32 i = 0; i < got; ++i)
+                        if (ps2_vc_official(ids[i]) || !bsearch(&ids[i], known, cached, sizeof *known, u64_cmp)) {
+                            want[nwant] = ids[i]; want_at[nwant++] = i;
+                        }
+                    AM_TitleInfo info[64];
+                    for (u32 i = 0; i < nwant; i += 64) {
+                        const u32 n = nwant - i < 64 ? nwant - i : 64;
+                        if (R_FAILED(AM_GetTitleInfo(MEDIATYPE_SD, n, want + i, info))) continue;
+                        for (u32 k = 0; k < n; ++k) sizes[want_at[i + k]] = info[k].size;
+                    }
+                    n_sized = nwant;
+                }
+                free(want); free(want_at);
+                ms_sizes = osGetTime() - t_phase;
+                unsigned nno = 0, large = 0;
                 for (u32 i = 0; i < got && !s_scan_cancel; ++i) {
+                    const u64 size = sizes ? sizes[i] : 0;
+                    /* Los grandes también van a la caché: así la próxima vez ni se pide su tamaño. */
+                    if (!ps2_vc_official(ids[i]) && size > VC_MAX_INSTALL) { no[nno++] = ids[i]; ++large; continue; }
                     if (!ps2_vc_official(ids[i]) && bsearch(&ids[i], known, cached, sizeof *known, u64_cmp)) {
                         no[nno++] = ids[i]; ++skipped; continue;
                     }
@@ -543,23 +593,32 @@ static void scan_main(void *arg) {
                     const uint64_t t0 = osGetTime();
                     const int r = vc_entry(ids[i], &vcs[nvcs]);
                     const unsigned ms = (unsigned)(osGetTime() - t0);
+                    if (ps2_vc_official(ids[i])) { ++n_official; ms_official += ms; }
+                    else { ++n_other; ms_other += ms; n_other_no += r == VC_NO; n_other_unknown += r == VC_UNKNOWN; }
                     /* Sin partida también va a la caché: abrir la de un título que no
                      * la tiene cuesta ~100 ms y con 90 títulos así eran 9 s en cada
                      * arranque. Una VC inyectada sin abrir nunca aparece con X. */
                     if (r != VC_YES && !ps2_vc_official(ids[i])) no[nno++] = ids[i];
                     if (r == VC_UNKNOWN) ++unknown;
                     if (r != VC_YES) {
-                        if (ms >= 200u) logf_("TPAK menu: titulo %016llX: %s en %u ms", (unsigned long long)ids[i],
-                                              r == VC_NO ? "no es VC" : "sin partida", ms);
+                        if (ms >= 200u) logf_("TPAK menu: titulo %016llX (%llu KiB): %s en %u ms", (unsigned long long)ids[i],
+                                              (unsigned long long)(size >> 10), r == VC_NO ? "no es VC" : "sin partida", ms);
                         continue;
                     }
                     const VcEntry *e = &vcs[nvcs++];
-                    logf_("TPAK menu: VC %016llX%s: %s, %s %05u (%u ms)", (unsigned long long)e->title,
+                    logf_("TPAK menu: VC %016llX%s: %s, %s %05u, %llu KiB (%u ms)", (unsigned long long)e->title,
                           e->injected ? " (inyectada)" : "", psr_gb_game_name(game_ids[e->game]),
-                          e->trainer, e->trainer_id, ms);
+                          e->trainer, e->trainer_id, (unsigned long long)(size >> 10), ms);
                 }
+                free(sizes);
+                n_large = large;
+                t_loop_end = osGetTime();
+                if (large) logf_("TPAK menu: %u titulos de mas de %u MiB sin mirar (no son VC de GB)",
+                                 large, (unsigned)(VC_MAX_INSTALL >> 20));
                 qsort(no, nno, sizeof *no, u64_cmp);
+                const uint64_t t_save = osGetTime();
                 if (!s_scan_cancel && (nno != cached || memcmp(no, known, nno * sizeof *no))) vc_cache_save(no, nno);
+                ms_save = osGetTime() - t_save;
             }
             free(ids); free(known); free(no);
         }
@@ -580,6 +639,12 @@ done:
         logf_("TPAK menu: busqueda por partes: ROM %llu ms, lista de titulos %llu ms, titulos %llu ms",
               (unsigned long long)(t_roms - start), (unsigned long long)(t_list - t_roms),
               (unsigned long long)(osGetTime() - t_list));
+    if (t_loop_end)
+        logf_("TPAK menu: titulos (%u): cache %llu ms, tamanos de %u en %llu ms, VC oficiales %u en %llu ms, otros abiertos %u en %llu ms "
+              "(%u no VC, %u sin partida), %u grandes, %u en cache, guardar cache %llu ms, tras el bucle %llu ms",
+              n_titles, (unsigned long long)ms_cache, n_sized, (unsigned long long)ms_sizes, n_official, (unsigned long long)ms_official,
+              n_other, (unsigned long long)ms_other, n_other_no, n_other_unknown, n_large, skipped,
+              (unsigned long long)ms_save, (unsigned long long)(osGetTime() - t_loop_end));
     s_scan_state = 2;
     s_redraw = true;
 }
@@ -610,11 +675,12 @@ static void save_config(void) {
             s_lang_codes[s_language], psr_gpu_fps_overlay() ? 1 : 0, s_quick ? 1 : 0, s_debug_log ? 1 : 0);
     fprintf(f, "net_server=%s\nnet_room=%s\nnet_room_type=%s\nnet_address=%s\nnet_port=%u\nnet_delay=%u\nnet_chat=%d\n", s_net_server,
             s_net_room, s_room_type_codes[s_net_room_type], s_net_address, s_net_port, s_net_delay, s_net_chat);
-    /* Solo el Pak 1: el 2 ya no se elige en el menú (es el del otro en red). */
-    for (unsigned i = 0; i < 1; ++i) {
+    /* P1 y P2 (pak2_). game= es el juego del centro del carrusel. */
+    for (unsigned i = 0; i < SLOTS; ++i) {
         const Ps2TpakInfo *p = &s_info[i];
         const char *prefix = i ? "pak2_" : "";
-        fprintf(f, "%sconnected=%d\n%sgame=%d\n", prefix, p->connected ? 1 : 0, prefix, s_selected[i]);
+        fprintf(f, "%sconnected=%d\n", prefix, p->connected ? 1 : 0);
+        if (!i) fprintf(f, "game=%d\n", s_selected_game);
         if (!p->connected) continue;
         fprintf(f, "%srom=%s\n", prefix, p->rom_path);
         if (p->vc) fprintf(f, "%ssave=vc %016llX sav.dat\n", prefix, (unsigned long long)p->title);
@@ -624,13 +690,25 @@ static void save_config(void) {
 }
 /* El español y el francés son otras ROMs, las híbridas de
  * port/tools/make_hybrid.py. */
+/* El motivo por el que la ROM de un idioma no vale (está pero es la original,
+ * la USA, otra híbrida, .v64...), o NULL si vale o no está. */
+static const char *language_rom_problem(int language) {
+    static char text[200];
+    if (language == PS2_LANG_EN) return NULL;
+    char path[300];
+    snprintf(path, sizeof path, "%s%s", s_dir, s_lang_roms[language]);
+    const char *why = ps2_rom_check(path, language);
+    if (!why || !strcmp(why, "not found.")) return NULL;
+    snprintf(text, sizeof text, "%s %s", s_lang_roms[language], why);
+    return text;
+}
 static bool language_rom_found(int language) {
     if (language == PS2_LANG_EN) return true;
     char path[300];
     snprintf(path, sizeof path, "%s%s", s_dir, s_lang_roms[language]);
-    FILE *f = fopen(path, "rb");
-    if (f) fclose(f);
-    return f != NULL;
+    const char *why = ps2_rom_check(path, language);
+    if (why && strcmp(why, "not found.")) logf_("TPAK menu: %s %s", s_lang_roms[language], why);
+    return !why;
 }
 /* Un transferpak.cfg de antes con writeback=0 dejaría las VC en solo
  * lectura al arrancar: se cambia a 1 antes de conectar los cartuchos. */
@@ -667,7 +745,11 @@ static void load_config(void) {
         const char *key = line + (i ? 5 : 0);
         if (!i && !strncmp(key, "language=", 9)) {
             for (int l = 0; l < PS2_LANG_COUNT; ++l)
-                if (!strncmp(key + 9, s_lang_codes[l], 2)) s_language = language_rom_found(l) ? l : PS2_LANG_EN;
+                if (!strncmp(key + 9, s_lang_codes[l], 2)) {
+                    s_language = language_rom_found(l) ? l : PS2_LANG_EN;
+                    const char *bad = s_language == l ? NULL : language_rom_problem(l);
+                    if (bad) set_status(bad);   /* se queda en inglés: que se sepa por qué */
+                }
         }
         else if (!i && sscanf(key, "fps=%d", &value) == 1) psr_gpu_set_fps_overlay(value != 0);
         else if (!i && sscanf(key, "quick=%d", &value) == 1) s_quick = value != 0;
@@ -693,15 +775,20 @@ static void load_config(void) {
         else if (!i && sscanf(key, "net_chat=%d", &value) == 1) s_net_chat = value == 1 ? 1 : 0;
         else if (!i && sscanf(key, "net_port=%d", &value) == 1 && value > 0 && value < 65536) s_net_port = (unsigned)value;
         else if (!i && sscanf(key, "net_delay=%d", &value) == 1 && value >= NET_DELAY_MIN && value <= NET_DELAY_MAX) s_net_delay = (unsigned)value;
-        else if (sscanf(key, "game=%d", &value) == 1 && value >= 0 && value < TPAK_GAMES) s_selected[i] = value;
+        else if (!i && sscanf(key, "game=%d", &value) == 1 && value >= 0 && value < TPAK_GAMES) s_selected_game = value;
     }
     fclose(f);
 }
 static void hold_saves(bool hold) { if (ps2_menu_saves_hold) ps2_menu_saves_hold(hold); }
-static bool disconnect_slot(void) {
-    if (!s_connected) return true;
+/* En red cada consola pone un solo Pak (el P1 del anfitrión o el P2 del
+ * invitado; el otro es el cartucho prestado del otro jugador): mientras dura
+ * la sesión, el carrusel no conecta ni retira. */
+static bool net_locked(void) { return s_net_connected || net_busy(); }
+#define TPAK_NET_TWO_PAKS "Netplay uses one Transfer Pak. Remove P1 or P2 in the cartridge tab first."
+static bool disconnect_pak(unsigned slot) {
+    if (slot >= SLOTS || !s_info[slot].connected) return true;
     hold_saves(true);
-    const bool ok = ps2_tpak_disconnect(s_slot);
+    const bool ok = ps2_tpak_disconnect(slot);
     hold_saves(false);
     refresh_info();
     if (!ok) deny("Could not write the save.");
@@ -719,9 +806,9 @@ static unsigned game_vcs(int game, VcEntry *out, unsigned max) {
             if (s_vcs[i].game == game && s_vcs[i].injected == (injected != 0)) out[n++] = s_vcs[i];
     return n;
 }
-/* Entre cuántas partidas se elige del juego del centro: solo en el Pak 1. */
+/* Entre cuántas partidas VC se elige (Y) del juego del centro. */
 static unsigned pick_count(void) {
-    if (s_slot != 0 || s_selected_game < 0) return 0;
+    if (s_selected_game < 0) return 0;
     VcEntry list[MAX_PICKS];
     LightLock_Lock(&s_scan_lock);
     const unsigned n = game_vcs(s_selected_game, list, MAX_PICKS);
@@ -738,9 +825,10 @@ static bool picked_entry(int game, VcEntry *out) {
     *out = list[s_pick[game]];
     return true;
 }
-/* La elección sigue a la partida VC que tenga el Pak 1. */
-static void pick_follow_pak1(void) {
-    const Ps2TpakInfo *p = &s_info[0];
+/* La elección sigue a la partida VC del Pak que se acaba de conectar (al
+ * arrancar, a la del P1, y si no tiene, a la del P2). */
+static void pick_follow(unsigned slot) {
+    const Ps2TpakInfo *p = &s_info[slot];
     const int g = p->connected && p->vc ? game_index(p->game) : -1;
     if (g < 0) return;
     VcEntry list[MAX_PICKS];
@@ -749,13 +837,84 @@ static void pick_follow_pak1(void) {
     LightLock_Unlock(&s_scan_lock);
     for (unsigned i = 0; i < n; ++i) if (list[i].title == p->title) s_pick[g] = (int)i;
 }
-/* El Pak 1 tiene la partida elegida del juego del centro (o no hay elección). */
-static bool pick_connected(void) {
-    const Ps2TpakInfo *p = &s_info[s_slot];
-    if (!p->connected || game_index(p->game) != s_selected_game) return false;
+static void pick_follow_paks(void) { pick_follow(1); pick_follow(0); }
+/* El Pak k tiene el juego del centro (con la partida elegida, si se elige). */
+static bool pak_has_game(unsigned k) {
+    return s_info[k].connected && game_index(s_info[k].game) == s_selected_game;
+}
+static bool pak_holds(unsigned k) {
+    if (!pak_has_game(k)) return false;
     VcEntry e;
     if (pick_count() < 2 || !picked_entry(s_selected_game, &e)) return true;
-    return p->vc && p->title == e.title;
+    return s_info[k].vc && s_info[k].title == e.title;
+}
+static bool any_pak_holds(void) {
+    for (unsigned k = 0; k < SLOTS; ++k) if (pak_holds(k)) return true;
+    return false;
+}
+static bool vc_in_pak(uint64_t title) {
+    for (unsigned k = 0; k < SLOTS; ++k) if (s_info[k].connected && s_info[k].vc && s_info[k].title == title) return true;
+    return false;
+}
+static bool sav_in_pak(const char *save) {
+    for (unsigned k = 0; k < SLOTS; ++k) if (s_info[k].connected && !s_info[k].vc && !strcmp(s_info[k].save_path, save)) return true;
+    return false;
+}
+/* ¿Queda alguna partida del juego del centro fuera de los dos Paks? La misma
+ * cuenta que connect_run: con varias partidas VC, solo la elegida; si no, cada
+ * VC que encaje con una ROM y el .sav de cada ROM. Dos de la misma edición
+ * (dos VC de Oro, o una VC y un .sav) van una en cada Pak. */
+static bool spare_save(void) {
+    const int g = s_selected_game;
+    if (g < 0 || s_scan_state != 2) return false;
+    VcEntry vcs[MAX_VCS], e;
+    const bool chosen = pick_count() >= 2 && picked_entry(g, &e);
+    bool spare = false;
+    LightLock_Lock(&s_scan_lock);
+    unsigned nvcs = chosen ? 1u : game_vcs(g, vcs, MAX_VCS);
+    if (chosen) vcs[0] = e;
+    for (unsigned r = 0; r < s_nroms && !spare; ++r) {
+        const RomEntry *rom = &s_roms[r];
+        if (game_index(rom->info.game) != g) continue;
+        for (unsigned v = 0; v < nvcs && !spare; ++v) {
+            const bool fits = vcs[v].injected ? psr_gb_same_cartridge(&rom->info, &vcs[v].rom) : ps2_vc_matches_rom(vcs[v].title, &rom->info);
+            spare = fits && !vc_in_pak(vcs[v].title);
+        }
+        if (!chosen && !spare) spare = rom->sav && !sav_in_pak(rom->save);
+    }
+    LightLock_Unlock(&s_scan_lock);
+    return spare;
+}
+static int free_pak(void) {
+    for (unsigned k = 0; k < SLOTS; ++k) if (!s_info[k].connected) return (int)k;
+    return -1;
+}
+/* El Pak al que A conecta el cartucho del centro: el primero libre (P1, luego
+ * P2) si le queda una partida fuera de los Paks; con varias partidas VC y los
+ * dos Paks ocupados, el que tiene otra del mismo juego (se cambia). -1 si A
+ * lo retira (ya está y no queda otra) o no hay sitio. */
+static int connect_target(void) {
+    const int f = free_pak();
+    if (f >= 0 && spare_save()) return f;
+    if (any_pak_holds()) return -1;
+    if (f >= 0) return f;   /* lo intenta y dice por qué no puede */
+    if (pick_count() >= 2)
+        for (int k = SLOTS - 1; k >= 0; --k) if (pak_has_game((unsigned)k)) return k;
+    return -1;
+}
+/* El Pak del que B retira el cartucho del centro: el último que lo tiene. */
+static int remove_target(void) {
+    for (int k = SLOTS - 1; k >= 0; --k) if (pak_holds((unsigned)k)) return k;
+    for (int k = SLOTS - 1; k >= 0; --k) if (pak_has_game((unsigned)k)) return k;
+    return -1;
+}
+/* El Pak del que hablan la pantalla superior y el mensaje. */
+static void slot_follow(void) {
+    int k = -1;
+    for (int i = SLOTS - 1; i >= 0 && k < 0; --i) if (pak_holds((unsigned)i)) k = i;
+    if (k < 0) k = connect_target();
+    if (k < 0) k = remove_target();
+    s_slot = k < 0 ? 0u : (unsigned)k;
 }
 /* Cada ROM del juego elegido, primero con su partida de la VC instalada (de
  * la misma edición e idioma, que no esté en el otro Pak) y si no con el .sav
@@ -777,7 +936,9 @@ static void connect_join(void) {
     threadJoin(s_connect_thread, U64_MAX); threadFree(s_connect_thread); s_connect_thread = NULL;
 }
 static void menu_connect(void) {
-    if (s_connecting || s_scan_state != 2 || pick_connected() || gb_native()) return;
+    if (s_connecting || s_scan_state != 2 || gb_native()) return;
+    if (net_locked()) { deny("Cartridges can't be changed during netplay."); return; }
+    if (connect_target() < 0 && any_pak_holds()) return;
     connect_join();
     s_connecting = true; s_redraw = true;
     s_connect_thread = threadCreate(connect_main, NULL, 64u * 1024u, 0x30, -2, false);
@@ -790,7 +951,7 @@ static void connect_run(void) {
     for (unsigned i = 0; i < s_nroms; ++i) if (game_index(s_roms[i].info.game) == s_selected_game) roms[nroms++] = s_roms[i];
     nvcs = game_vcs(s_selected_game, vcs, MAX_VCS);
     LightLock_Unlock(&s_scan_lock);
-    /* En el Pak 1, con varias partidas del juego, solo la elegida. */
+    /* Con varias partidas del juego, solo la elegida. */
     const bool chosen = pick_count() >= 2;
     if (chosen && picked_entry(s_selected_game, &vcs[0])) nvcs = 1;
     if (!nroms) { deny("Selected ROM not found."); return; }
@@ -799,22 +960,22 @@ static void connect_run(void) {
         s_connect_pending = true; start_scan(false); set_status("Searching for ROMs and VC saves...");
         return;
     }
-    const Ps2TpakInfo *other = &s_info[1u - s_slot];
-    if (other->connected && game_index(other->game) == s_selected_game) {
-        deny(s_slot ? "In Transfer Pak 1." : "In Transfer Pak 2.");
-        return;
-    }
-    /* Otro juego u otra partida en este Pak: se retira (guardando) antes de conectar. */
-    if (s_connected && !disconnect_slot()) return;
+    const int target = connect_target();
+    if (target < 0) { deny("P1 and P2 are in use. Remove one: B on its cartridge."); return; }
+    const unsigned slot = (unsigned)target;
+    if (chosen && nvcs && vc_in_pak(vcs[0].title)) { deny(s_info[0].connected && s_info[0].vc && s_info[0].title == vcs[0].title ?
+                                                           "That save is in P1. Switch with Y." : "That save is in P2. Switch with Y."); return; }
+    /* Con otro juego u otra partida en ese Pak, se retira (guardando) antes de conectar. */
+    if (!disconnect_pak(slot)) return;
     bool connected = false, any_save = false;
     hold_saves(true);
     for (unsigned r = 0; r < nroms && !connected; ++r) {
         for (unsigned v = 0; v < nvcs && !connected; ++v) {
             const VcEntry *e = &vcs[v];
             const bool fits = e->injected ? psr_gb_same_cartridge(&roms[r].info, &e->rom) : ps2_vc_matches_rom(e->title, &roms[r].info);
-            if (!fits || (other->connected && other->vc && other->title == e->title)) continue;
+            if (!fits || vc_in_pak(e->title)) continue;   /* la que ya está en el otro Pak */
             any_save = true;
-            connected = ps2_tpak_connect_vc(s_slot, roms[r].path, e->title, s_writeback);
+            connected = ps2_tpak_connect_vc(slot, roms[r].path, e->title, s_writeback);
         }
         /* La partida elegida no cae al .sav de la SD si falla. */
         if (connected || chosen) continue;
@@ -822,22 +983,25 @@ static void connect_run(void) {
         char save[512];
         if (!ps2_tpak_sd_save_path(roms[r].path, save, sizeof save)) continue;
         struct stat st;
-        if (stat(save, &st)) continue;
+        if (stat(save, &st) || sav_in_pak(save)) continue;
         any_save = true;
-        connected = ps2_tpak_connect(s_slot, roms[r].path, save);
+        connected = ps2_tpak_connect(slot, roms[r].path, save);
     }
     hold_saves(false);
     refresh_info();
-    pick_follow_pak1();
+    pick_follow(slot);
     save_config();
-    if (connected) set_status("Cartridge connected.");
+    if (connected) set_status(slot ? "Connected as P2." : "Connected as P1.");
     else deny(any_save ? "Could not connect. See dump/full-diagnostic.log." : "Save not found.");
 }
 static void menu_leave(bool select_close);
 static void menu_remove(void) {
-    if (!s_connected || !disconnect_slot()) return;
+    const int k = remove_target();
+    if (k < 0) return;
+    if (net_locked()) { deny("Cartridges can't be changed during netplay."); return; }
+    if (!disconnect_pak((unsigned)k)) return;
     save_config();
-    set_status("Cartridge removed.");
+    set_status(k ? "P2 removed." : "P1 removed.");
 }
 /* El carrusel: la posición se desliza 220 ms (frenando) hacia el juego del
  * centro, o sigue al lápiz mientras se arrastra. Moverlo no conecta ni retira
@@ -865,11 +1029,12 @@ static void menu_browse(int game) {
     ui_sound(UI_CAROUSEL);
     s_redraw = true;
 }
-/* El botón de acción: Remove si el del centro es el conectado. */
+/* El botón de acción: Remove si el del centro ya está y no le queda otra
+ * partida para el Pak libre (connect_target). */
 static int menu_action(void) {
-    return pick_connected() ? TPAK_ID_REMOVE : TPAK_ID_CONNECT;
+    return connect_target() < 0 && any_pak_holds() ? TPAK_ID_REMOVE : TPAK_ID_CONNECT;
 }
-/* Otra partida del juego del centro (Pak 1): Y, la cruceta en el selector o sus flechas. */
+/* Otra partida del juego del centro: Y, la cruceta en el selector o sus flechas. */
 static void menu_pick(int step) {
     const unsigned n = pick_count();
     if (n < 2) return;
@@ -1007,9 +1172,14 @@ static void lang_step(int dir) {
     if (option_unavailable(TPAK_OPT_LANGUAGE)) { ui_sound(UI_DENIED); return; }
     int l = s_lang_pick < 0 ? s_language : s_lang_pick;
     const int from = l;
-    do l = (l + dir + PS2_LANG_COUNT) % PS2_LANG_COUNT; while (!language_rom_found(l));
-    if (l == from) { set_status("baserom-es/-fr/-de/-it.z64 not found."); ui_sound(UI_DENIED); s_redraw = true; return; }
+    const char *bad = NULL;   /* la primera ROM saltada que está pero no vale */
+    do {
+        l = (l + dir + PS2_LANG_COUNT) % PS2_LANG_COUNT;
+        if (!bad) bad = language_rom_problem(l);
+    } while (!language_rom_found(l));
+    if (l == from) { set_status(bad ? bad : "baserom-es/-fr/-de/-it.z64 not found."); ui_sound(UI_DENIED); s_redraw = true; return; }
     s_lang_pick = l; s_status[0] = 0; s_status_until = 0;
+    if (bad) set_status(bad);
     ui_sound(UI_MOVE); s_redraw = true;
 }
 /* El idioma (la ROM) se elige antes de empezar. */
@@ -1022,9 +1192,13 @@ static void option_toggle(unsigned row) {
     if (row == TPAK_OPT_LANGUAGE) {
         if (s_lang_pick < 0 || s_lang_pick == s_language) {
             int other = s_language;
-            do other = (other + 1) % PS2_LANG_COUNT; while (!language_rom_found(other));
+            const char *bad = NULL;
+            do {
+                other = (other + 1) % PS2_LANG_COUNT;
+                if (!bad) bad = language_rom_problem(other);
+            } while (!language_rom_found(other));
             if (other == s_language) {
-                set_status("baserom-es/-fr/-de/-it.z64 not found.");
+                set_status(bad ? bad : "baserom-es/-fr/-de/-it.z64 not found.");
                 ui_sound(UI_DENIED); s_redraw = true;
             } else { set_status("Use left and right to choose a language."); s_redraw = true; }
             return;
@@ -1054,8 +1228,6 @@ static bool menu_focus_enabled(int focus) {
     if (focus == TPAK_ID_SAVE) return false;   /* la partida se elige con Y */
     if (focus == TPAK_ID_CONNECT) {
         if (s_scan_state != 2 || menu_action() != TPAK_ID_CONNECT) return false;
-        const Ps2TpakInfo *other = &s_info[1u - s_slot];
-        if (other->connected && game_index(other->game) == s_selected_game) return false;
         LightLock_Lock(&s_scan_lock);
         const bool found = rom_found(s_selected_game);
         LightLock_Unlock(&s_scan_lock);
@@ -1086,7 +1258,7 @@ static int menu_neighbour(int focus, int direction) {
         if (focus == TPAK_ID_SAVE) return action;
         return 0;
     case -1:
-        if (focus == TPAK_ID_CAROUSEL) return TPAK_ID_PAK1 + (int)s_slot;
+        if (focus == TPAK_ID_CAROUSEL) return TPAK_ID_PAK1;
         if (focus == TPAK_ID_SAVE) return TPAK_ID_CAROUSEL;
         if (first) return menu_focus_enabled(TPAK_ID_SAVE) ? TPAK_ID_SAVE : TPAK_ID_CAROUSEL;
         return 0;
@@ -1119,15 +1291,6 @@ static void menu_move_focus(int direction) {
         }
     }
 }
-static void menu_switch_slot(unsigned slot) {
-    if (slot >= SLOTS || slot == s_slot) return;
-    s_slot = slot;
-    s_status[0] = 0; s_status_until = 0;
-    s_car_since = 0; s_car_dragging = false;   /* el carrusel del otro Pak, sin animar */
-    if (s_nav_focus == TPAK_ID_CONNECT || s_nav_focus == TPAK_ID_REMOVE) s_nav_focus = menu_action();
-    if (s_nav_focus == TPAK_ID_SAVE && pick_count() < 2) s_nav_focus = TPAK_ID_CAROUSEL;
-    s_redraw = true;
-}
 static void net_fetch_ip(void);
 static void net_fetch_player(void);
 static void net_go_screen(int screen);
@@ -1142,7 +1305,6 @@ static void menu_go_tab(int id) {
         net_go_screen(TPAK_NET_HOME);
     }
     if (s_options) s_option_focus = 0;
-    if (id == TPAK_ID_PAK1 || id == TPAK_ID_PAK2) menu_switch_slot((unsigned)(id - TPAK_ID_PAK1));
     s_status[0] = 0; s_status_until = 0;
     s_redraw = true;
 }
@@ -1304,6 +1466,19 @@ static void net_begin(const Ps2MenuNetRequest *rq) {
     if (!s_prelaunch) { deny("Netplay can only be set up before the game starts."); return; }
     if (!ps2_menu_net.begin || !ps2_menu_net.poll) { deny("Online play is not available."); return; }
     if (s_connecting) { deny("Wait for the cartridge to connect."); return; }
+    /* Cada consola aporta un solo Pak (ps2_netstate: el del P1 propio; el
+     * otro es el cartucho del otro jugador). Con dos, que quite uno antes. */
+    if (s_info[0].connected && s_info[1].connected) { deny(TPAK_NET_TWO_PAKS); return; }
+    if (!s_info[0].connected && s_info[1].connected) {
+        /* Solo P2: pasa a P1, donde la red lo busca. */
+        hold_saves(true);
+        const bool moved = ps2_tpak_move(1, 0);
+        hold_saves(false);
+        refresh_info();
+        if (!moved) { deny("Could not write the save."); return; }
+        save_config();
+        logf_("TPAK menu: red, el cartucho del P2 pasa al P1");
+    }
     s_net_why[0] = 0; s_status[0] = 0; s_status_until = 0;
     s_start_pending = false;
     {   /* El chat de la sesión lo decide quien crea la sala: va en su HELLO y en la lista. */
@@ -1412,7 +1587,7 @@ static void net_back_now(void) {
     ui_sound(UI_BACK); s_redraw = true;
     if (s_net_state == PS2_MENU_NET_FAILED) { s_net_state = PS2_MENU_NET_IDLE; return; }
     if (s_net_screen != TPAK_NET_HOME) { net_go_screen(TPAK_NET_HOME); return; }
-    s_nav_focus = TPAK_ID_PAK1 + (int)s_slot; menu_go_tab(s_nav_focus);
+    s_nav_focus = TPAK_ID_PAK1; menu_go_tab(s_nav_focus);
 }
 /* Qué se ve encima de la pantalla: el invitado conectando o la sala previa
  * (el anfitrión ya desde que crea la sala). */
@@ -2309,9 +2484,10 @@ static void menu_clock(TpakView *v) {
 static void menu_view(TpakView *v) {
     memset(v, 0, sizeof *v);
     const uint64_t now = osGetTime();
+    slot_follow();
     menu_clock(v);
     v->ms = (unsigned)now;
-    v->home = s_home; v->options = s_options; v->prelaunch = s_prelaunch; v->connected = s_connected;
+    v->home = s_home; v->options = s_options; v->prelaunch = s_prelaunch; v->connected = s_info[s_slot].connected;
     v->net = s_net_tab; v->net_screen = s_net_screen; v->net_focus = s_net_focus; v->net_state = s_net_state;
     v->net_kind = s_net_kind; v->net_room_type = s_net_room_type; v->net_chat = s_net_chat; v->net_has_password = s_net_pass[0] != 0; v->net_pass = s_net_pass;
     v->net_port = s_net_port; v->net_delay = s_net_delay;
@@ -2414,7 +2590,13 @@ static void menu_view(TpakView *v) {
         v->switch_pos[row] = option_switch_pos(row, now);
         v->option_unavailable[row] = option_unavailable(row);
     }
-    v->here = pick_connected();
+    v->here = any_pak_holds();
+    v->net_two_paks = s_info[0].connected && s_info[1].connected && !net_locked();
+    {   /* P1/P2: adónde conecta A y de dónde retira B el cartucho del centro. */
+        const int add = connect_target();
+        v->pak_add = add; v->pak_remove = remove_target();
+        v->paks_full = add < 0 && !v->here && v->pak_remove < 0;
+    }
     VcEntry e;
     {
         VcEntry any[1];
@@ -2585,10 +2767,10 @@ bool ps2_menu_input(uint32_t down, uint32_t held) {
         return true;
     }
     if (down & KEY_B) {
-        if (s_options) { s_nav_focus = TPAK_ID_PAK1 + (int)s_slot; menu_go_tab(s_nav_focus); ui_sound(UI_BACK); }
+        if (s_options) { s_nav_focus = TPAK_ID_PAK1; menu_go_tab(s_nav_focus); ui_sound(UI_BACK); }
         else if (s_home) {}   /* en el reloj, B no retira nada */
         else {
-            if (s_connected) ui_sound(UI_BACK);
+            if (remove_target() >= 0) ui_sound(UI_BACK);
             menu_remove();
             if (s_nav_focus == TPAK_ID_CONNECT || s_nav_focus == TPAK_ID_REMOVE) s_nav_focus = menu_action();
             s_redraw = true;
@@ -2945,7 +3127,7 @@ void ps2_menu_update(uint64_t now_ms) {
                        nroms ? "ROM found." : "No compatible ROM found.");
         }
         s_redraw = true;
-        pick_follow_pak1();
+        pick_follow_paks();
         if (s_nav_focus == TPAK_ID_SAVE && pick_count() < 2) s_nav_focus = TPAK_ID_CAROUSEL;
         if (s_connect_pending) { s_connect_pending = false; if (!s_scan_cancelled) menu_connect(); }
     }
@@ -2958,11 +3140,10 @@ void ps2_menu_update(uint64_t now_ms) {
         if (seq != s_save_seq) {
             s_save_seq = seq;
             char text[96];
-            if (kind == PS2_TPAK_SAVED_VC) snprintf(text, sizeof text, tpak_tr("Pak %u: saved to your VC game."), slot + 1);
-            else if (kind == PS2_TPAK_SAVED_SD_CLOCK)
+            if (kind == PS2_TPAK_SAVED_SD_CLOCK)
                 snprintf(text, sizeof text, tpak_tr("Pak %u: the game clock changed, so the save stays on the SD card, not your VC."), slot + 1);
             else if (kind == PS2_TPAK_SAVE_FAILED) snprintf(text, sizeof text, tpak_tr("Pak %u: could not save. The previous save is kept."), slot + 1);
-            else snprintf(text, sizeof text, tpak_tr("Pak %u: saved to the SD card."), slot + 1);
+            else snprintf(text, sizeof text, "%s", tpak_tr("Data saved"));
             if (kind == PS2_TPAK_SAVE_FAILED) deny(text); else set_status(text);
             if (s_prelaunch && kind != PS2_TPAK_SAVE_FAILED) s_status_until = now_ms + 3000u;
         }
@@ -3102,9 +3283,9 @@ bool ps2_menu_boot(const char *directory, Ps2TpakLog log) {
      * (precarga de 14 s en vez de 4-6; registro del 18-11-2026). */
     if (ps2_menu_config_ready) ps2_menu_config_ready();
     refresh_info();
-    for (unsigned i = 0; i < SLOTS; ++i) if (s_info[i].connected) s_selected[i] = game_index(s_info[i].game);
-    if (s_selected[0] < 0) s_selected[0] = 0;
-    if (s_selected[1] < 0) s_selected[1] = 0;
+    /* El carrusel empieza en el cartucho del P1 (o el del P2). */
+    for (int i = SLOTS - 1; i >= 0; --i) if (s_info[i].connected) s_selected_game = game_index(s_info[i].game);
+    if (s_selected_game < 0) s_selected_game = 0;
     s_slot = 0;
     s_nav_focus = TPAK_ID_CLOCK;   /* se arranca en el reloj */
     s_home = true;
